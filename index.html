@@ -1,0 +1,2500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>The Ledger &amp; the Lobby — Investment Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Archivo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#0a1120; --bg2:#0e1830; --panel:#14213a; --panel2:#1a2a47; --panel3:#0f1a30;
+    --ink:#edf2fa; --muted:#9db1c9; --line:#2b3f61; --line-soft:#223453;
+    --accent:#1fae7d; --accent-ink:#04150e; --gold:#e8b64c; --gold-deep:#b8862a; --gold-bg:#2c2210;
+    --up:#2ee6a8; --down:#ff6f61; --navy:#6db3f2; --rust:#e07a4e;
+    --parchment:#f3e7c8; --parchment-ink:#2c2110; --parchment-muted:#6d5a33;
+    --shadow:0 18px 44px rgba(0,0,0,.5);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--ink);overflow:hidden;
+    font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-feature-settings:"tnum" 1;
+    background:
+      radial-gradient(1.5px 1.5px at 12% 18%, rgba(255,255,255,.55) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 78% 10%, rgba(255,255,255,.4) 50%, transparent 51%),
+      radial-gradient(1px 1px at 42% 8%, rgba(255,255,255,.45) 50%, transparent 51%),
+      radial-gradient(1px 1px at 90% 30%, rgba(255,255,255,.35) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 30% 34%, rgba(255,255,255,.3) 50%, transparent 51%),
+      radial-gradient(900px 480px at 85% -10%, rgba(232,182,76,.13), transparent 60%),
+      radial-gradient(900px 560px at 5% 110%, rgba(31,174,125,.14), transparent 60%),
+      linear-gradient(180deg,#0d1730 0%,var(--bg) 55%,#070d1a 100%);
+    display:flex;flex-direction:column;height:100dvh;
+  }
+  button{font:inherit;cursor:pointer;min-height:40px;color:inherit}
+  button:disabled{cursor:not-allowed;opacity:.42}
+  button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  h1,h2,h3{font-family:"Cinzel",Georgia,serif;margin:0;line-height:1.1;letter-spacing:.02em}
+  .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--muted)}
+
+  /* ============ HUD ============ */
+  .hud{
+    flex:0 0 auto;display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+    padding:8px 12px;background:linear-gradient(180deg,rgba(26,42,71,.96),rgba(15,26,48,.96));
+    border-bottom:2px solid var(--gold-deep);box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:30;
+  }
+  .clock{display:flex;align-items:center;gap:10px;min-width:0}
+  .clock-ico{width:38px;height:38px;flex:0 0 auto;border-radius:50%;border:2px solid var(--gold);
+    background:radial-gradient(circle at 50% 38%,#2a3f66,#101d36);display:grid;place-items:center;color:var(--gold)}
+  .clock-ico svg{width:21px;height:21px}
+  .clock .date{font-family:"Cinzel",Georgia,serif;font-size:1.12rem;font-weight:800;white-space:nowrap}
+  .clock .day{color:var(--muted);font-size:.72rem;font-weight:600;white-space:nowrap}
+  .speed{display:flex;gap:5px;align-items:center}
+  .speed button{
+    border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel3));
+    border-radius:11px;padding:7px 10px;font-weight:800;font-size:.84rem;min-width:40px;
+    box-shadow:0 3px 0 rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .speed button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.5)}
+  .speed button[aria-pressed="true"]{background:linear-gradient(180deg,#27c48f,#14805c);border-color:#2ee6a8;color:#04150e}
+  .speed .paused-note{font-size:.78rem;color:var(--gold);font-weight:700}
+  .stats{margin-left:auto;display:flex;gap:7px;align-items:stretch}
+  .stat{background:linear-gradient(180deg,var(--panel2),var(--panel3));border:1px solid var(--line);
+    border-radius:12px;padding:4px 9px 5px;min-width:78px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+  .stat .k{font-size:.6rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .stat .v{font-family:"IBM Plex Mono",monospace;font-size:1.04rem;font-weight:700;white-space:nowrap}
+  .stat.gold{background:linear-gradient(180deg,#4a3812,#2c2210);border-color:var(--gold-deep)}
+  .stat.gold .v{color:var(--gold)}
+  .hud-btn{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel3));
+    border-radius:11px;padding:7px 10px;font-weight:800;font-size:.84rem;box-shadow:0 3px 0 rgba(0,0,0,.5)}
+
+  /* ============ ticker tape ============ */
+  .ticker{flex:0 0 auto;overflow:hidden;background:#060c18;border-bottom:1px solid var(--line-soft);
+    font-family:"IBM Plex Mono",monospace;font-size:.8rem;padding:5px 0;white-space:nowrap}
+  .ticker-track{display:flex;width:max-content;animation:tickscroll 46s linear infinite}
+  .ticker:hover .ticker-track{animation-play-state:paused}
+  .ticker-set{display:flex;align-items:center;gap:14px;padding-right:14px}
+  .tick b{color:var(--gold)}
+  .tick-sep{color:var(--gold-deep);font-size:.6rem}
+  @keyframes tickscroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+  /* ============ stage & screens ============ */
+  .stage{flex:1 1 auto;position:relative;min-height:0}
+  .screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:16px;
+    scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .screen[hidden]{display:none}
+  .screen.callout{animation:callout .34s cubic-bezier(.2,1.35,.4,1)}
+  @keyframes callout{from{opacity:0;transform:scale(.965) translateY(14px)}to{opacity:1;transform:none}}
+  .screen-inner{max-width:1260px;margin:0 auto;height:100%;display:flex;flex-direction:column;gap:12px}
+  .panel{background:linear-gradient(180deg,rgba(26,42,71,.92),rgba(17,29,52,.94));
+    border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.09);
+    padding:16px 18px}
+  .screen-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .screen-head h2{font-size:clamp(1.4rem,3vw,2rem);font-weight:800}
+  .screen-head h2 .amp{color:var(--gold)}
+  .screen-head .sub{color:var(--muted);font-size:.88rem;line-height:1.45;margin:0;flex:1 1 320px}
+  .back-btn{border:1px solid var(--gold-deep);background:linear-gradient(180deg,#3a2d10,#241b08);color:var(--gold);
+    border-radius:11px;padding:8px 14px;font-weight:900;font-size:.86rem;box-shadow:0 3px 0 rgba(0,0,0,.5)}
+  .back-btn:active{transform:translateY(2px)}
+
+  /* ============ CITY (home map) ============ */
+  #screen-city{overflow:hidden;padding:14px 16px 12px}
+  .city{max-width:1260px;margin:0 auto;height:100%;display:flex;flex-direction:column;gap:10px;position:relative}
+  .city-top{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;z-index:2}
+  .title-plaque{background:linear-gradient(180deg,rgba(20,33,58,.88),rgba(13,23,44,.88));
+    border:1px solid var(--gold-deep);border-radius:16px;padding:12px 20px 11px;box-shadow:var(--shadow)}
+  .title-plaque h1{font-size:clamp(1.5rem,3.6vw,2.5rem);font-weight:800}
+  .title-plaque h1 em{font-style:normal;color:var(--gold)}
+  .title-plaque p{margin:4px 0 0;color:var(--muted);font-size:.86rem;line-height:1.45;max-width:560px}
+  .title-plaque .rank-line{margin-top:6px;font-size:.8rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .title-plaque .rank-line b{color:var(--navy);font-family:"Cinzel",Georgia,serif;font-size:.95rem;letter-spacing:.03em}
+  .nw-card{background:linear-gradient(180deg,rgba(20,33,58,.9),rgba(13,23,44,.9));border:1px solid var(--line);
+    border-radius:16px;padding:10px 16px 8px;box-shadow:var(--shadow);min-width:250px}
+  .nw-card .k{font-size:.62rem;font-weight:900;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+  .nw-card .v{font-family:"IBM Plex Mono",monospace;font-size:1.35rem;font-weight:700;color:var(--gold)}
+  .nw-card svg{width:220px;height:48px;display:block}
+  .city-scene{flex:1 1 auto;min-height:0;position:relative}
+  .skyline{position:absolute;inset:auto 0 64px 0;width:100%;height:78%;opacity:.5;pointer-events:none}
+  .moon{position:absolute;top:2%;right:6%;width:64px;height:64px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle at 38% 34%,#ffe9b0,#e8b64c 62%,#b8862a);
+    box-shadow:0 0 44px rgba(232,182,76,.5);display:grid;place-items:center;
+    font-family:"Cinzel",Georgia,serif;font-weight:800;color:#6d4d0e;font-size:1.5rem}
+  .buildings{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:end;padding-bottom:64px}
+  .building{
+    background:none;border:0;padding:0;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    height:100%;min-height:0;transition:transform .22s ease;filter:drop-shadow(0 14px 18px rgba(0,0,0,.5));
+  }
+  .building:hover,.building:focus-visible{transform:translateY(-8px)}
+  .building svg.art{width:min(100%,230px);height:auto;max-height:52%;flex:0 1 auto}
+  .building .sign{
+    margin-top:8px;width:100%;max-width:270px;background:linear-gradient(180deg,var(--panel2),var(--panel3));
+    border:1px solid var(--line);border-radius:14px;padding:9px 12px 10px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.1);
+  }
+  .building:hover .sign{border-color:var(--gold)}
+  .building .bname{font-family:"Cinzel",Georgia,serif;font-weight:800;font-size:1.02rem;letter-spacing:.03em}
+  .building .bstat{color:var(--muted);font-size:.78rem;line-height:1.45;margin-top:3px;min-height:2.2em}
+  .building .bstat b{color:var(--ink)}
+  .building .enter{display:inline-block;margin-top:7px;background:linear-gradient(180deg,#f2c96b,#c9932f);color:#2c1e04;
+    font-weight:900;font-size:.8rem;border-radius:999px;padding:6px 16px;box-shadow:0 3px 0 rgba(0,0,0,.5)}
+  .ground{position:absolute;left:-16px;right:-16px;bottom:0;height:64px;pointer-events:none;
+    background:linear-gradient(180deg,#16263f,#0a1428);border-top:3px solid var(--gold-deep)}
+  .ground::after{content:"";position:absolute;inset:10px 0 auto;height:2px;
+    background:repeating-linear-gradient(90deg,rgba(232,182,76,.35) 0 26px,transparent 26px 52px)}
+  .city-bottom{display:flex;flex-direction:column;gap:8px;z-index:2}
+  .objectives{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+  .objectives li{border:1px solid var(--line);background:rgba(20,33,58,.9);border-radius:999px;
+    padding:6px 12px;font-size:.8rem;font-weight:700;color:var(--muted)}
+  .objectives li.done{color:var(--up);border-color:rgba(46,230,168,.5);background:rgba(31,174,125,.14)}
+  .objectives li .tick{font-weight:900;margin-right:5px}
+  .headline{background:linear-gradient(90deg,rgba(44,34,16,.95),rgba(20,33,58,.9));border:1px solid var(--gold-deep);
+    border-radius:12px;padding:9px 14px;font-size:.9rem;line-height:1.45}
+  .headline .head-when{color:var(--gold);font-weight:900;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;margin-right:6px}
+
+  /* ============ hint + dock ============ */
+  .hintbar{flex:0 0 auto;background:linear-gradient(90deg,#3a2d10,#2c2210 55%,#241b08);
+    border-top:1px solid var(--gold-deep);color:#f5dfae;font-size:.85rem;font-weight:600;
+    padding:7px 16px;text-align:center;line-height:1.4}
+  .dock{flex:0 0 auto;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;
+    padding:9px 12px calc(9px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:linear-gradient(180deg,rgba(15,26,48,.97),rgba(8,15,30,.98));border-top:1px solid var(--line);z-index:30}
+  .dock-btn{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:96px;
+    border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel3));
+    border-radius:14px;padding:7px 14px 6px;font-weight:800;font-size:.82rem;
+    box-shadow:0 3px 0 rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
+  .dock-btn svg{width:22px;height:22px;color:var(--muted)}
+  .dock-btn:active{transform:translateY(2px)}
+  .dock-btn[aria-pressed="true"]{background:linear-gradient(180deg,#f2c96b,#c9932f);border-color:var(--gold);color:#2c1e04}
+  .dock-btn[aria-pressed="true"] svg{color:#2c1e04}
+  .dock-badge{position:absolute;top:-7px;right:-5px;background:var(--accent);color:#04150e;font-size:.68rem;font-weight:900;
+    border-radius:999px;padding:2px 8px;border:2px solid #0a1120}
+  .dock-badge.urgent{background:var(--down);color:#2b0703;animation:pulse 1s ease-in-out infinite alternate}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.14)}}
+
+  /* ============ MARKET ============ */
+  .chart-card{padding-bottom:12px}
+  .chart-head{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
+  .chart-head .name{font-weight:900;font-size:1.12rem}
+  .chart-head .price{font-family:"IBM Plex Mono",monospace;font-size:1.8rem;font-weight:700}
+  .chart-box svg{width:100%;height:auto;max-height:215px;display:block}
+  .drivers{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .driver{font-size:.78rem;font-weight:700;border-radius:999px;padding:5px 10px;background:var(--panel3);border:1px solid var(--line)}
+  .driver.pos{color:var(--up)} .driver.neg{color:var(--down)}
+  .pup{font-size:.84rem;color:var(--muted);font-weight:600}
+  .pup-bar{height:8px;border-radius:99px;background:rgba(255,111,97,.35);overflow:hidden;margin-top:5px;border:1px solid rgba(0,0,0,.35)}
+  .pup-bar i{display:block;height:100%;background:linear-gradient(90deg,#14805c,var(--up));border-radius:99px;transition:width .5s ease}
+  .tradebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .tradebar .lbl{font-weight:900;font-size:.92rem}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel3));
+    border-radius:999px;padding:7px 15px;font-weight:800;font-size:.86rem;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+  .seg button[aria-pressed="true"]{background:linear-gradient(180deg,#f2c96b,#c9932f);border-color:var(--gold);color:#2c1e04}
+  #stockList{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .stock{
+    background:linear-gradient(180deg,rgba(26,42,71,.95),rgba(15,26,48,.97));
+    border:2px solid var(--line-soft);border-radius:16px;padding:13px 15px;
+    box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.08);
+    display:flex;flex-direction:column;gap:8px;transition:transform .18s ease,border-color .18s ease;
+  }
+  .stock:hover{transform:translateY(-3px)}
+  .stock.selected{border-color:var(--gold);box-shadow:0 0 0 2px rgba(232,182,76,.35),var(--shadow)}
+  .stock .pick{background:none;border:0;text-align:left;padding:2px;min-height:44px;display:flex;gap:11px;align-items:center;width:100%}
+  .sector-ico{width:44px;height:44px;flex:0 0 auto;border-radius:13px;display:grid;place-items:center;color:var(--gold);
+    background:radial-gradient(circle at 50% 32%,#2c4470,#12203c);border:1px solid var(--line)}
+  .sector-ico svg{width:26px;height:26px}
+  .stock .ticker{font-weight:900;letter-spacing:.05em;font-family:"IBM Plex Mono",monospace}
+  .stock .co{font-weight:700}
+  .stock .sector{color:var(--muted);font-size:.79rem}
+  .stock .pxwrap{display:flex;align-items:flex-end;gap:12px}
+  .stock .px{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:1.3rem;line-height:1}
+  .stock .chg{font-size:.82rem;font-weight:800;white-space:nowrap}
+  .stock .spark{flex:1;height:30px;min-width:60px}
+  .hold{font-size:.82rem;color:var(--muted);line-height:1.45;min-height:2.4em}
+  .hold b{color:var(--ink)}
+  .trade-btns{display:flex;gap:7px;margin-top:auto}
+  .buy,.sell{flex:1;border-radius:11px;padding:10px 12px;font-weight:900;border:1px solid transparent;box-shadow:0 3px 0 rgba(0,0,0,.5)}
+  .buy{background:linear-gradient(180deg,#27c48f,#14805c);color:#04150e}
+  .sell{background:linear-gradient(180deg,#3a1d2a,#2a1420);border-color:rgba(255,111,97,.6);color:var(--down)}
+  .buy:active,.sell:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.5)}
+  .sellall{background:none;border:0;color:var(--muted);font-weight:700;font-size:.8rem;text-decoration:underline;padding:4px 6px;min-height:36px}
+
+  /* ============ NEWS / ECONOMY ============ */
+  .news-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;flex:1;min-height:0}
+  .news-grid .panel{display:flex;flex-direction:column;min-height:0}
+  .news-grid .panel > h3{font-size:1.15rem;font-weight:800}
+  .factor{padding:11px 0;border-top:1px solid var(--line-soft)}
+  .factor:first-of-type{border-top:0}
+  .factor .row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+  .factor .fname{font-weight:900}
+  .factor .fval{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:1.05rem;color:var(--gold)}
+  .factor .fdesc{color:var(--muted);font-size:.83rem;line-height:1.45;margin-top:3px}
+  .gauge{height:12px;border-radius:99px;background:#0a1428;border:1px solid var(--line);position:relative;margin-top:8px;overflow:hidden}
+  .gauge i{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#2f6fb8,var(--navy));box-shadow:0 0 10px rgba(109,179,242,.55)}
+  .gauge .mid{position:absolute;top:0;bottom:0;width:2px;background:rgba(237,242,250,.55);z-index:1}
+  .chain{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:11px}
+  .chain-chip{background:var(--panel3);border:1px solid var(--line);border-radius:999px;
+    padding:4px 11px;font-size:.76rem;font-weight:900;white-space:nowrap}
+  .chain-chip.gold{border-color:var(--gold-deep);color:var(--gold);background:var(--gold-bg)}
+  .chain-arrow{color:var(--gold);font-size:.72rem;font-weight:800;white-space:nowrap}
+  .factor .flink{margin-top:6px;font-size:.79rem;font-weight:700;color:var(--navy);line-height:1.5}
+  .factor .flink b{color:var(--gold)}
+  .pressure{display:flex;align-items:center;gap:9px;margin-top:8px;font-size:.74rem;font-weight:800}
+  .pressure-lbl{color:var(--muted);min-width:150px}
+  .pressure-track{flex:1;height:9px;border-radius:99px;background:#0a1428;border:1px solid var(--line);overflow:hidden}
+  .pressure-track i{display:block;height:100%;border-radius:99px;transition:width .5s ease}
+  .pressure-track i.lvl-none{background:#33507f}
+  .pressure-track i.lvl-mild{background:linear-gradient(90deg,#b8862a,var(--gold))}
+  .pressure-track i.lvl-strong{background:linear-gradient(90deg,#c75a30,#e8845a)}
+  .pressure-track i.lvl-extreme{background:linear-gradient(90deg,#a32c1e,var(--down));box-shadow:0 0 10px rgba(255,111,97,.6)}
+  .pressure-val{font-family:"IBM Plex Mono",monospace;color:var(--ink);white-space:nowrap;min-width:86px;text-align:right}
+  .news{list-style:none;margin:10px 0 0;padding:0 4px 0 0;overflow-y:auto;min-height:0;scrollbar-width:thin}
+  .news li{background:var(--panel3);border:1px solid var(--line-soft);border-radius:13px;padding:11px 14px;margin-bottom:9px}
+  .news .when{font-size:.68rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+  .news .head{font-weight:900;line-height:1.35;margin-top:2px}
+  .news .body{color:var(--muted);font-size:.87rem;line-height:1.5;margin-top:2px}
+
+  /* ============ PARLIAMENT ============ */
+  .parl-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;flex:1;min-height:0}
+  .bill-card{
+    background:
+      radial-gradient(600px 300px at 50% -10%,rgba(184,134,42,.25),transparent 60%),
+      linear-gradient(180deg,#f7ecc9,var(--parchment));
+    color:var(--parchment-ink);border:2px solid var(--gold-deep);border-radius:16px;
+    padding:18px 22px;box-shadow:var(--shadow);overflow-y:auto;scrollbar-width:thin;
+  }
+  .bill-card::before{content:"✦ ✦ ✦";display:block;text-align:center;color:var(--gold-deep);letter-spacing:.6em;font-size:.8rem}
+  .bill-title{font-family:"Cinzel",Georgia,serif;font-size:clamp(1.35rem,2.6vw,1.85rem);font-weight:800;line-height:1.15;margin-top:8px;text-align:center}
+  .bill-meta{color:var(--parchment-muted);font-size:.86rem;font-weight:700;margin-top:6px;text-align:center}
+  .bill-sum{line-height:1.6;color:#4a3a1c;margin:12px 0 0;font-size:.96rem}
+  .effects{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+  .effect{border:1.5px solid rgba(109,90,51,.45);border-radius:12px;padding:11px 13px;background:rgba(255,252,240,.55)}
+  .effect .k{font-size:.68rem;font-weight:900;letter-spacing:.07em;text-transform:uppercase}
+  .effect.pass .k{color:#0d6e4c} .effect.fail .k{color:#a32c1e}
+  .effect p{margin:5px 0 0;font-size:.88rem;line-height:1.5;color:#4a3a1c}
+  .exposure{margin-top:13px;font-size:.9rem;font-weight:800;color:#274b6d;background:rgba(39,75,109,.1);
+    border-radius:10px;padding:9px 12px;line-height:1.5}
+  .stages{display:flex;gap:0;margin-top:20px}
+  .stage{flex:1;text-align:center;position:relative;padding-top:19px;font-size:.74rem;font-weight:800;color:var(--parchment-muted)}
+  .stage::before{content:"";position:absolute;top:6px;left:0;right:0;height:3px;background:rgba(109,90,51,.35);border-radius:9px}
+  .stage::after{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;
+    background:#fff8e2;border:2.5px solid rgba(109,90,51,.55)}
+  .stage.done{color:#0d6e4c} .stage.done::after{background:#14805c;border-color:#0d6e4c}
+  .stage.now{color:var(--parchment-ink)} .stage.now::after{border-color:var(--gold-deep);background:var(--gold);
+    box-shadow:0 0 0 4px rgba(232,182,76,.4)}
+  .last-result{border:1.5px solid var(--gold-deep);background:linear-gradient(90deg,#3a2d10,#2c2210);
+    border-radius:13px;padding:11px 16px;line-height:1.5;font-size:.93rem}
+  .last-result b{color:var(--gold)}
+  .chamber{display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin}
+  .hemicycle{position:relative;width:100%;max-width:460px;margin:2px auto 0;aspect-ratio:2/1.1;flex:0 0 auto}
+  .hemicycle::before{content:"";position:absolute;inset:0;border-radius:50% 50% 0 0;
+    background:repeating-radial-gradient(circle at 50% 100%,transparent 0 52px,rgba(232,182,76,.09) 52px 54px)}
+  .hemicycle::after{content:"";position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);
+    width:74px;height:30px;border-radius:12px 12px 4px 4px;
+    background:linear-gradient(180deg,#5a4320,#3a2c12);border:1.5px solid var(--gold-deep)}
+  .seat{
+    position:absolute;width:46px;height:46px;border-radius:50%;transform:translate(-50%,-50%);
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1rem;color:#fff;z-index:1;
+    border:3px solid rgba(255,255,255,.25);transition:background .4s ease;
+    box-shadow:0 6px 14px rgba(0,0,0,.5),inset 0 -6px 10px rgba(0,0,0,.35),inset 0 4px 7px rgba(255,255,255,.3);
+  }
+  .seat.for{background:radial-gradient(circle at 50% 30%,#2fbf8f,#0d6e4c)}
+  .seat.against{background:radial-gradient(circle at 50% 30%,#e8845a,#9c3f1c)}
+  .seat.flipped{border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,182,76,.45),0 6px 14px rgba(0,0,0,.5)}
+  .tally{display:flex;justify-content:space-between;gap:12px;max-width:460px;width:100%;margin:8px auto 0;font-weight:900;font-size:1.02rem}
+  .tally .for{color:var(--up)} .tally .against{color:var(--rust)}
+  .tally-bar{display:flex;height:15px;border-radius:99px;overflow:hidden;max-width:460px;width:100%;margin:7px auto 0;border:1px solid var(--line)}
+  .tally-bar .f{background:linear-gradient(90deg,#14805c,var(--up));transition:width .4s ease}
+  .tally-bar .a{background:linear-gradient(90deg,#c75a30,var(--rust));transition:width .4s ease}
+  .legend{text-align:center;color:var(--muted);font-size:.83rem;margin-top:9px;line-height:1.55}
+  .legend .ring{display:inline-block;width:11px;height:11px;border-radius:50%;border:3px solid var(--gold);vertical-align:-2px;margin-right:4px}
+  .lobby{margin-top:15px;border-top:1px solid var(--line-soft);padding-top:14px}
+  .lobby h3{font-size:1.15rem;font-weight:800}
+  .lobby .formula{color:var(--muted);font-size:.88rem;line-height:1.55;margin:6px 0 0}
+  .lobby .formula b{color:var(--gold)}
+  .dir-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}
+  .dir{border:2px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel3));
+    border-radius:13px;padding:12px;font-weight:900;font-size:1rem;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+  .dir small{display:block;font-weight:600;color:var(--muted);font-size:.79rem;margin-top:3px}
+  .dir[aria-pressed="true"].for{border-color:var(--up);background:rgba(31,174,125,.18)}
+  .dir[aria-pressed="true"].against{border-color:var(--rust);background:rgba(224,122,78,.16)}
+  .stepper{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+  .stepper button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);
+    background:linear-gradient(180deg,var(--panel2),var(--panel3));font-size:1.3rem;font-weight:900;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+  .stepper .n{font-family:"Cinzel",Georgia,serif;font-size:2rem;font-weight:800;min-width:44px;text-align:center}
+  .stepper .cost{font-weight:900;color:var(--gold);font-size:1.05rem}
+  .preview{margin-top:10px;color:var(--muted);line-height:1.55;font-size:.92rem}
+  .preview b{color:var(--ink)}
+  .confirm{width:100%;margin-top:13px;background:linear-gradient(180deg,#f2c96b,#c9932f);color:#2c1e04;border:0;
+    border-radius:13px;padding:14px;font-weight:900;font-size:1.02rem;box-shadow:0 4px 0 rgba(0,0,0,.55)}
+  .confirm:active{transform:translateY(2px)}
+  .past{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:7px}
+  .past li{display:flex;gap:10px;align-items:center;border:1px solid var(--line-soft);background:rgba(20,33,58,.85);
+    border-radius:999px;padding:6px 14px;font-size:.84rem}
+  .past .res{font-weight:900;white-space:nowrap}
+  .past:empty{display:none}
+
+  /* ============ TREASURY ============ */
+  .treasury-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;flex:1;min-height:0}
+  .treasury-grid .panel{overflow-y:auto;scrollbar-width:thin}
+  .bond-terms{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:14px}
+  .bond-term{position:relative;border:2px dashed rgba(109,179,242,.55);border-radius:14px;padding:15px 14px 14px;
+    background:linear-gradient(180deg,#16283f,#101f36);overflow:hidden}
+  .bond-term::after{content:"§";position:absolute;right:8px;top:2px;font-family:"Cinzel",Georgia,serif;
+    font-size:2.6rem;color:rgba(109,179,242,.16);font-weight:800}
+  .bond-term .term{font-weight:900}
+  .bond-term .yield{font-family:"IBM Plex Mono",monospace;font-size:1.7rem;font-weight:700;color:var(--navy)}
+  .bond-term .note{color:var(--muted);font-size:.8rem;line-height:1.5}
+  .bond-term button{width:100%;margin-top:11px;background:linear-gradient(180deg,#4a90d9,#2f6fb8);color:#06182e;
+    border:0;border-radius:11px;padding:11px;font-weight:900;box-shadow:0 3px 0 rgba(0,0,0,.5)}
+  .bond-list{list-style:none;margin:14px 0 0;padding:0}
+  .bond-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 13px;
+    border:1px solid var(--line-soft);background:var(--panel3);border-radius:12px;margin-bottom:8px;font-size:.9rem;line-height:1.5}
+  .bond-list .muted{color:var(--muted)}
+  .bond-list button{border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:7px 12px;font-weight:700;white-space:nowrap}
+  .empty{color:var(--muted);line-height:1.6;font-size:.92rem;margin-top:13px}
+  .influence-box{border:2px solid var(--gold-deep);border-radius:16px;padding:18px;margin-top:2px;
+    background:radial-gradient(420px 220px at 50% -20%,rgba(232,182,76,.3),transparent 65%),linear-gradient(180deg,#33270f,#241b08);
+    box-shadow:var(--shadow)}
+  .influence-box .gem{font-size:2rem;color:var(--gold);line-height:1;text-shadow:0 0 18px rgba(232,182,76,.7)}
+  .influence-box .price{font-family:"IBM Plex Mono",monospace;font-size:2.1rem;font-weight:700;color:var(--gold)}
+  .influence-box p{color:#d8c493;line-height:1.6;font-size:.9rem;margin:7px 0 0}
+  .influence-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+  .influence-btns button{background:linear-gradient(180deg,#f2c96b,#c9932f);color:#2c1e04;border:0;
+    border-radius:12px;padding:13px;font-weight:900;box-shadow:0 4px 0 rgba(0,0,0,.55)}
+  .vault-note{color:var(--muted);font-size:.87rem;line-height:1.6;margin-top:14px}
+
+  /* ============ help overlay / toast ============ */
+  .overlay{position:fixed;inset:0;z-index:60;background:rgba(4,8,18,.72);backdrop-filter:blur(4px);
+    display:grid;place-items:center;padding:16px}
+  .overlay[hidden]{display:none}
+  .overlay-card{width:min(680px,100%);max-height:min(88dvh,760px);overflow-y:auto;scrollbar-width:thin;
+    background:linear-gradient(180deg,#1a2a47,#101d36);border:2px solid var(--gold-deep);border-radius:20px;
+    padding:22px 24px;box-shadow:var(--shadow);animation:callout .3s cubic-bezier(.2,1.35,.4,1)}
+  .overlay-card h2{font-size:1.6rem;font-weight:800}
+  .overlay-card h2 em{font-style:normal;color:var(--gold)}
+  .overlay-card ol{margin:14px 0 0;padding-left:22px;line-height:1.65;color:var(--muted)}
+  .overlay-card ol b{color:var(--ink)}
+  .overlay-card .keys{margin-top:14px;color:var(--muted);font-size:.87rem;line-height:1.7}
+  .overlay-card .keys kbd{background:var(--panel3);border:1px solid var(--line);border-bottom-width:3px;
+    border-radius:6px;padding:1px 7px;font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--ink)}
+  .career{margin-top:16px;border-top:1px solid var(--line-soft);padding-top:13px;color:var(--muted);
+    font-size:.88rem;line-height:1.6}
+  .overlay-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .reset{border:1px solid rgba(255,111,97,.6);background:rgba(255,111,97,.1);color:var(--down);
+    border-radius:11px;padding:10px 16px;font-weight:900}
+  .close-btn{flex:1;background:linear-gradient(180deg,#f2c96b,#c9932f);color:#2c1e04;border:0;
+    border-radius:11px;padding:11px 16px;font-weight:900;box-shadow:0 3px 0 rgba(0,0,0,.5)}
+  .toast{
+    position:fixed;left:50%;transform:translate(-50%,16px);
+    bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    z-index:70;background:linear-gradient(180deg,#24365a,#16263f);color:var(--ink);
+    border:1.5px solid var(--gold);border-radius:15px;padding:14px 19px;max-width:min(92vw,580px);
+    font-weight:700;line-height:1.5;box-shadow:0 18px 44px rgba(0,0,0,.6);
+    opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;animation:none !important}
+    .ticker-track{animation:none !important}
+  }
+
+  /* ============ COUNTRY DOSSIER ============ */
+  :root{--red:#d64541;--red-deep:#8e2f2b;--blue:#3d7bd6;--blue-deep:#274b8f}
+  .buildings{grid-template-columns:repeat(5,1fr);gap:10px}
+  .building .bname{font-size:.95rem}
+  .country-tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .country-tabs button{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel3));
+    border-radius:999px;padding:8px 16px;font-weight:900;font-size:.86rem;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+  .country-tabs button[aria-pressed="true"]{background:linear-gradient(180deg,#f2c96b,#c9932f);border-color:var(--gold);color:#2c1e04}
+  .ctab{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .ctab[hidden]{display:none}
+  .country-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:12px;align-items:start}
+  .country-grid h3,.ctab .panel>h3{font-size:1.12rem;font-weight:800;margin-bottom:8px}
+  .us-map{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;max-width:560px;margin:4px auto 0}
+  .us-tile{aspect-ratio:1;border-radius:5px;display:grid;place-items:center;position:relative;
+    font-size:.62rem;font-weight:900;letter-spacing:.02em;color:#fff;border:1px solid rgba(255,255,255,.22)}
+  .us-tile.red{background:linear-gradient(180deg,#e0584f,var(--red-deep))}
+  .us-tile.blue{background:linear-gradient(180deg,#5b93e0,var(--blue-deep))}
+  .us-tile.swing{box-shadow:inset 0 0 0 2px var(--gold)}
+  .us-tile.swing::after{content:"";position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--gold)}
+  .map-legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:10px;font-size:.78rem;font-weight:700;color:var(--muted)}
+  .map-legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+  .split-bar{display:flex;height:26px;border-radius:9px;overflow:hidden;border:1px solid var(--line);margin:8px 0 4px;font-weight:900;font-size:.82rem}
+  .split-bar .r{background:linear-gradient(90deg,var(--red-deep),var(--red));display:flex;align-items:center;padding:0 10px;color:#fff;white-space:nowrap}
+  .split-bar .b{background:linear-gradient(90deg,var(--blue),var(--blue-deep));display:flex;align-items:center;justify-content:flex-end;padding:0 10px;color:#fff;white-space:nowrap}
+  .split-lbl{font-size:.8rem;color:var(--muted);font-weight:700;line-height:1.5}
+  .split-lbl b{color:var(--ink)}
+  .game-map-note{margin-top:12px;border:1.5px solid var(--gold-deep);background:linear-gradient(90deg,#3a2d10,#2c2210);
+    border-radius:13px;padding:12px 15px;line-height:1.55;font-size:.9rem}
+  .game-map-note b{color:var(--gold)}
+  .mini-seats{display:flex;gap:5px;margin:9px 0 3px}
+  .mini-seats i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;
+    font-size:.66rem;font-weight:900;color:#fff;border:2px solid rgba(255,255,255,.3)}
+  .mini-seats i.r{background:radial-gradient(circle at 50% 30%,#e8845a,#9c3f1c)}
+  .mini-seats i.b{background:radial-gradient(circle at 50% 30%,#6db3f2,#274b8f)}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:11px}
+  .stat-card{background:linear-gradient(180deg,rgba(26,42,71,.95),rgba(15,26,48,.97));border:1px solid var(--line-soft);
+    border-radius:15px;padding:13px 15px;box-shadow:var(--shadow)}
+  .stat-card .k{font-size:.66rem;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .stat-card .v{font-family:"IBM Plex Mono",monospace;font-size:1.55rem;font-weight:700;color:var(--gold);line-height:1.15;margin-top:2px}
+  .stat-card .hook{color:var(--muted);font-size:.84rem;line-height:1.5;margin-top:5px}
+  .stat-card .hook b{color:var(--navy)}
+  .src{color:#7d90ad;font-size:.7rem;line-height:1.5;margin-top:7px}
+  .src a{color:#93a9c6}
+  .sector-bars{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .sector-row{display:grid;grid-template-columns:170px 1fr 52px;gap:10px;align-items:center;font-size:.84rem;font-weight:700}
+  .sector-row .track{height:14px;border-radius:99px;background:#0a1428;border:1px solid var(--line);overflow:hidden}
+  .sector-row .track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2f6fb8,var(--navy))}
+  .sector-row .pc{font-family:"IBM Plex Mono",monospace;text-align:right;color:var(--gold)}
+  .hub-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+  .hub-card{text-align:left;background:linear-gradient(180deg,rgba(26,42,71,.95),rgba(15,26,48,.97));
+    border:2px solid var(--line-soft);border-radius:15px;padding:13px 15px;box-shadow:var(--shadow);width:100%}
+  .hub-card:hover{border-color:var(--gold)}
+  .hub-card .hub-head{display:flex;align-items:center;gap:10px}
+  .hub-card .ticker{font-weight:900;font-family:"IBM Plex Mono",monospace;letter-spacing:.04em}
+  .hub-card .place{color:var(--gold);font-weight:800;font-size:.86rem;margin-top:7px;line-height:1.45}
+  .hub-card p{color:var(--muted);font-size:.84rem;line-height:1.55;margin:5px 0 0}
+  .hub-card p b{color:var(--ink)}
+  .party-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .party-card{border-radius:16px;padding:16px 18px;box-shadow:var(--shadow);border:2px solid}
+  .party-card.red{background:linear-gradient(180deg,rgba(90,32,28,.55),rgba(42,18,22,.9));border-color:rgba(214,69,65,.65)}
+  .party-card.blue{background:linear-gradient(180deg,rgba(32,58,110,.55),rgba(16,28,58,.9));border-color:rgba(61,123,214,.65)}
+  .party-card h3{font-size:1.25rem}
+  .party-card .tag{color:var(--muted);font-size:.85rem;line-height:1.5;margin:5px 0 10px}
+  .party-card ul{margin:0;padding:0;list-style:none}
+  .party-card li{padding:7px 0;border-top:1px solid rgba(255,255,255,.1);font-size:.88rem;line-height:1.5;color:#d7e1f0}
+  .party-card li b{color:#fff}
+  .bill-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+  .bill-chips span{font-size:.74rem;font-weight:800;border-radius:999px;padding:4px 10px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.22)}
+  .risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .risk-list{margin:0;padding:0;list-style:none}
+  .risk-list li{padding:8px 0;border-top:1px solid var(--line-soft);font-size:.9rem;line-height:1.55;color:var(--muted)}
+  .risk-list li:first-child{border-top:0}
+  .risk-list li b{color:var(--ink)}
+
+
+  /* ============ PORTFOLIO + TRADE TICKET ============ */
+  .bidask{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;text-align:center}
+  .bidask div{background:var(--panel3);border:1px solid var(--line-soft);border-radius:10px;padding:6px 4px}
+  .bidask .k{font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .bidask .v{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.92rem}
+  .bidask .bid .v{color:var(--down)} .bidask .ask .v{color:var(--up)}
+  .spread-note{font-size:.76rem;color:var(--muted);font-weight:700;text-align:center}
+  .spread-note b{color:var(--gold)}
+  .cost-note{color:var(--muted);font-size:.84rem;line-height:1.5}
+  .cost-note b{color:var(--gold)}
+  .pf-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:start}
+  .pf-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .pf-stat{background:linear-gradient(180deg,rgba(26,42,71,.95),rgba(15,26,48,.97));border:1px solid var(--line-soft);border-radius:14px;padding:11px 14px}
+  .pf-stat .k{font-size:.62rem;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .pf-stat .v{font-family:"IBM Plex Mono",monospace;font-size:1.3rem;font-weight:700;margin-top:2px}
+  .pf-stat .s{font-size:.78rem;color:var(--muted);font-weight:700;margin-top:2px;line-height:1.4}
+  .pf-stat.gold{border-color:var(--gold-deep)} .pf-stat.gold .v{color:var(--gold)}
+  .alloc-wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .alloc-wrap svg{flex:0 0 auto}
+  .alloc-legend{flex:1;min-width:190px;display:flex;flex-direction:column;gap:6px}
+  .alloc-legend div{display:flex;align-items:center;gap:8px;font-size:.86rem;font-weight:700}
+  .alloc-legend i{width:13px;height:13px;border-radius:4px;flex:0 0 auto}
+  .alloc-legend span{margin-left:auto;font-family:"IBM Plex Mono",monospace;color:var(--muted)}
+  .holdings{display:flex;flex-direction:column;gap:9px;margin-top:11px}
+  .holding{border:1px solid var(--line-soft);background:var(--panel3);border-radius:14px;padding:12px 14px}
+  .holding-head{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+  .holding-head .ticker{font-family:"IBM Plex Mono",monospace;font-weight:900}
+  .holding-head .mv{margin-left:auto;text-align:right}
+  .holding-head .mv .v{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:1.12rem}
+  .holding-head .mv .s{font-size:.74rem;color:var(--muted);font-weight:800}
+  .holding-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .holding-nums div{background:rgba(10,20,40,.55);border-radius:9px;padding:7px 9px}
+  .holding-nums .k{font-size:.58rem;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+  .holding-nums .v{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.9rem;margin-top:1px}
+  .holding-actions{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+  .holding-actions .buy,.holding-actions .sell{flex:1;min-width:110px}
+  .pf-bond{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 13px;border:1px solid var(--line-soft);background:var(--panel3);border-radius:12px;margin-bottom:8px;font-size:.9rem;line-height:1.5}
+  .pf-bond .muted{color:var(--muted)}
+  .pf-bond button{border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:7px 12px;font-weight:700;white-space:nowrap}
+  .nw-chart svg{width:100%;height:auto;display:block}
+  .ticket-rows{display:flex;flex-direction:column;gap:0;margin-top:13px}
+  .ticket-rows div{display:flex;justify-content:space-between;gap:16px;padding:8px 2px;border-top:1px solid var(--line-soft);font-size:.92rem}
+  .ticket-rows div span:first-child{color:var(--muted);font-weight:700}
+  .ticket-rows div span:last-child{font-family:"IBM Plex Mono",monospace;font-weight:700;text-align:right}
+  .ticket-rows div.total{font-size:1.05rem;border-top:2px solid var(--gold-deep)}
+  .ticket-rows div.total span{color:var(--gold)}
+  .ticket-qty{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px}
+  .ticket-qty .n{font-family:"IBM Plex Mono",monospace;font-size:1.5rem;font-weight:700;min-width:64px;text-align:center}
+  .ticket-preset{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel3));border-radius:11px;padding:8px 12px;font-weight:800}
+  .ticket-qty button.step{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel3));font-size:1.25rem;font-weight:900}
+  .ticket-warn{color:var(--down);font-weight:800;margin-top:10px;line-height:1.5}
+  .seat{width:34px;height:34px;font-size:.8rem}
+  .hemicycle{max-width:520px}
+  .mini-seats{flex-wrap:wrap;max-width:340px}
+  .mini-seats i{width:24px;height:24px}
+  button.nw-card{text-align:left;color:inherit;font:inherit;cursor:pointer}
+  button.nw-card:hover{border-color:var(--gold)}
+  .dock-btn{min-width:82px}
+  /* ============ responsive ============ */
+  @media (max-width:1020px){
+    .stat{min-width:0;padding:4px 9px 5px}
+    .stat:nth-child(2),.stat:nth-child(3){display:none}
+    #stockList{grid-template-columns:repeat(2,1fr)}
+    .building .bstat{display:none}
+    .building .sign{padding-bottom:9px}
+  }
+  @media (max-width:760px){
+    .hud{gap:7px;padding:7px 10px}
+    .clock-ico{display:none}
+    .clock .date{font-size:.95rem}
+    .clock .day{display:none}
+    .speed{order:3;width:100%}
+    .speed button{flex:1;padding:7px 4px;font-size:.79rem;min-width:0}
+    .speed .paused-note{display:none}
+    .stats{margin-left:auto;gap:5px}
+    .stat:nth-child(4){display:none}
+    .stat .v{font-size:.92rem}
+    .stat .k{font-size:.54rem}
+    .hud-btn{display:none}
+    .ticker{font-size:.74rem}
+    .screen{padding:11px}
+    #screen-city{padding:10px 11px}
+    .city{gap:8px}
+    .city-top{flex-wrap:nowrap;gap:8px;align-items:stretch}
+    .title-plaque{padding:8px 13px;flex:1 1 auto;min-width:0}
+    .title-plaque h1{font-size:.98rem;line-height:1.15}
+    .title-plaque p{display:none}
+    .title-plaque .rank-line{font-size:.62rem;margin-top:3px;line-height:1.35}
+    .title-plaque .rank-line b{font-size:.78rem}
+    .nw-card{min-width:0;padding:8px 10px;flex:0 1 122px;display:flex;flex-direction:column;justify-content:center}
+    .nw-card .k{font-size:.54rem;line-height:1.35}
+    .nw-card svg{display:none}
+    .nw-card .v{font-size:1.02rem}
+    .buildings{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:8px;padding-bottom:36px;align-items:stretch}
+    .buildings .building:nth-child(5){grid-column:2}
+    .building .bname{font-size:.78rem}
+    .country-grid,.party-grid,.risk-grid{grid-template-columns:minmax(0,1fr)}
+    .hub-grid{grid-template-columns:minmax(0,1fr)}
+    .sector-row{grid-template-columns:118px 1fr 46px;font-size:.78rem}
+    .us-tile{font-size:.5rem;border-radius:4px}
+    .dock-btn{font-size:.58rem}
+    .building{height:100%;min-height:0;justify-content:flex-end}
+    .building svg.art{max-height:62px;width:auto;flex:0 1 auto}
+    .building .sign{margin-top:5px;padding:7px 9px 8px}
+    .building .bname{font-size:.86rem}
+    .building .bstat{display:block;font-size:.68rem;line-height:1.35;min-height:0;margin-top:2px}
+    .building .enter{padding:4px 12px;font-size:.74rem;margin-top:5px}
+    .ground{height:36px}
+    .skyline{display:none}
+    .moon{display:none}
+    .objectives li{font-size:.7rem;padding:5px 9px}
+    .objectives li:nth-child(n+4){display:none}
+    .headline{font-size:.8rem;padding:8px 11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .hintbar{font-size:.78rem;padding:6px 11px}
+    .dock{gap:5px;padding-left:7px;padding-right:7px}
+    .dock-btn{min-width:0;flex:1;padding:6px 2px 5px;font-size:.66rem;letter-spacing:-.02em;border-radius:12px}
+    .dock-btn svg{width:19px;height:19px}
+    .parl-grid,.treasury-grid,.news-grid{grid-template-columns:minmax(0,1fr)}
+    .news-grid .panel{min-height:auto}
+    .news{overflow:visible}
+    #stockList{grid-template-columns:minmax(0,1fr)}
+    .chart-box svg{max-height:160px}
+    .effects{grid-template-columns:1fr}
+    .bond-terms{grid-template-columns:1fr}
+    .seat{width:38px;height:38px;font-size:.85rem}
+    .screen-head .sub{display:none}
+    .toast{bottom:calc(132px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .pf-grid{grid-template-columns:minmax(0,1fr)}
+    .holding-nums{grid-template-columns:repeat(2,1fr)}
+    .seat{width:27px;height:27px;font-size:.68rem;border-width:2px}
+    .dock-btn{font-size:.6rem}
+  }
+</style>
+</head>
+<body>
+<!-- ================= HUD ================= -->
+<header class="hud">
+  <div class="clock">
+    <span class="clock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
+    <div>
+      <div class="date" id="dateLabel">1 Jan · Year 1</div>
+      <div class="day" id="dayLabel">Day 1</div>
+    </div>
+  </div>
+  <div class="speed" role="group" aria-label="Time controls">
+    <button type="button" id="btnPause" data-focus="pause" aria-pressed="true" title="Pause time">❚❚ Pause</button>
+    <button type="button" id="btnPlay1" data-focus="play1" aria-pressed="false" title="Play: about one day per second">▶ Play</button>
+    <button type="button" id="btnPlay3" data-focus="play3" aria-pressed="false" title="Fast forward">▶▶ Fast</button>
+    <button type="button" id="btnPlay8" data-focus="play8" aria-pressed="false" title="Very fast">▶▶▶ Turbo</button>
+    <button type="button" id="btnStep" data-focus="step" title="Advance one day">+1 day</button>
+    <span class="paused-note" id="pausedNote">Paused</span>
+  </div>
+  <div class="stats" id="statsBar"></div>
+  <button type="button" class="hud-btn" data-goto="portfolio" title="Open your portfolio">▦ Portfolio</button>
+  <button type="button" class="hud-btn" id="helpBtn" title="How to play, career record and new game">? Help</button>
+</header>
+
+<div class="ticker" aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
+
+<!-- ================= STAGE ================= -->
+<main class="stage">
+
+  <!-- ===== CITY (home map) ===== -->
+  <section class="screen" id="screen-city" aria-label="City map">
+    <div class="city">
+      <div class="city-top">
+        <div class="title-plaque">
+          <h1>The Ledger <em>&amp;</em> the Lobby</h1>
+          <p>Grow $10,000 on Wall Street, park profits in US Treasury bonds, then convert money into political influence and bend a 20-seat model Congress to your portfolio. New here? Open the <b>United States</b> dossier first.</p>
+          <div class="rank-line">Standing · <b id="rankLabel">Retail Investor</b></div>
+        </div>
+        <button type="button" class="nw-card" data-goto="portfolio" aria-label="Open your portfolio">
+          <div class="k">Net worth · Portfolio →</div>
+          <div class="v" id="nwSparkVal">$10,000</div>
+          <svg id="nwSpark" viewBox="0 0 220 48" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="city-scene">
+        <div class="moon" aria-hidden="true">$</div>
+        <svg class="skyline" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+          <g fill="#13233f">
+            <rect x="0" y="150" width="90" height="150"/><rect x="105" y="95" width="70" height="205"/>
+            <rect x="190" y="175" width="110" height="125"/><rect x="320" y="70" width="62" height="230"/>
+            <rect x="400" y="140" width="95" height="160"/><rect x="700" y="120" width="80" height="180"/>
+            <rect x="800" y="60" width="58" height="240"/><rect x="875" y="160" width="105" height="140"/>
+            <rect x="1000" y="100" width="72" height="200"/><rect x="1090" y="165" width="110" height="135"/>
+          </g>
+          <g fill="#e8b64c" opacity=".75">
+            <rect x="122" y="120" width="9" height="12"/><rect x="145" y="155" width="9" height="12"/><rect x="122" y="195" width="9" height="12"/>
+            <rect x="338" y="100" width="9" height="12"/><rect x="338" y="145" width="9" height="12"/><rect x="338" y="195" width="9" height="12"/>
+            <rect x="818" y="95" width="9" height="12"/><rect x="818" y="140" width="9" height="12"/><rect x="818" y="190" width="9" height="12"/>
+            <rect x="1020" y="130" width="9" height="12"/><rect x="1042" y="175" width="9" height="12"/><rect x="30" y="185" width="9" height="12"/>
+            <rect x="725" y="155" width="9" height="12"/><rect x="905" y="195" width="9" height="12"/>
+          </g>
+          <polyline points="0,235 150,205 300,222 450,160 600,185 750,120 900,148 1050,82 1200,105"
+            fill="none" stroke="#2ee6a8" stroke-width="3" opacity=".4" stroke-linejoin="round"/>
+        </svg>
+        <div class="ground" aria-hidden="true"></div>
+
+        <div class="buildings">
+          <!-- ETF Exchange -->
+          <button type="button" class="building" data-goto="market" aria-label="Enter the ETF Exchange">
+            <svg class="art" viewBox="0 0 220 190" aria-hidden="true">
+              <polygon points="110,8 205,52 15,52" fill="#2c4470" stroke="#e8b64c" stroke-width="3"/>
+              <circle cx="110" cy="38" r="9" fill="#e8b64c"/>
+              <rect x="22" y="56" width="176" height="10" fill="#22365c"/>
+              <g fill="#33507f"><rect x="34" y="70" width="16" height="82"/><rect x="66" y="70" width="16" height="82"/>
+              <rect x="98" y="70" width="16" height="82"/><rect x="130" y="70" width="16" height="82"/><rect x="162" y="70" width="16" height="82"/></g>
+              <g fill="#e8b64c" opacity=".9"><rect x="38" y="80" width="8" height="60"/><rect x="102" y="80" width="8" height="60"/><rect x="166" y="80" width="8" height="60"/></g>
+              <rect x="16" y="154" width="188" height="12" fill="#22365c"/>
+              <rect x="8" y="168" width="204" height="10" fill="#1a2c4e"/>
+              <polyline points="45,138 75,112 100,122 130,92 162,74" fill="none" stroke="#2ee6a8" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+              <polygon points="162,62 176,72 158,80" fill="#2ee6a8"/>
+            </svg>
+            <span class="sign">
+              <span class="bname">ETF Exchange</span>
+              <span class="bstat" id="cityMarketStat" style="display:block">Trade 6 industry ETFs</span>
+              <span class="enter">Enter →</span>
+            </span>
+          </button>
+
+          <!-- Congress -->
+          <button type="button" class="building" data-goto="parliament" aria-label="Enter Congress">
+            <svg class="art" viewBox="0 0 220 190" aria-hidden="true">
+              <rect x="104" y="4" width="4" height="26" fill="#9db1c9"/>
+              <g><rect x="108" y="4" width="30" height="16" fill="#f3e7c8"/><rect x="108" y="4" width="30" height="3.2" fill="#d64541"/><rect x="108" y="10.4" width="30" height="3.2" fill="#d64541"/><rect x="108" y="16.8" width="30" height="3.2" fill="#d64541"/><rect x="108" y="4" width="13" height="9" fill="#274b8f"/></g>
+              <path d="M45 78 A65 58 0 0 1 175 78 Z" fill="#33507f" stroke="#e8b64c" stroke-width="3"/>
+              <path d="M75 78 A40 52 0 0 1 145 78" fill="none" stroke="#22365c" stroke-width="5"/>
+              <circle cx="110" cy="30" r="7" fill="#e8b64c"/>
+              <rect x="38" y="78" width="144" height="12" fill="#22365c"/>
+              <rect x="48" y="90" width="124" height="64" fill="#2c4470"/>
+              <g fill="#f5dfae"><rect x="60" y="102" width="13" height="34" rx="6"/><rect x="86" y="102" width="13" height="34" rx="6"/>
+              <rect x="103" y="102" width="13" height="34" rx="6"/><rect x="120" y="102" width="13" height="34" rx="6"/><rect x="146" y="102" width="13" height="34" rx="6"/></g>
+              <rect x="30" y="154" width="160" height="12" fill="#22365c"/>
+              <rect x="20" y="168" width="180" height="10" fill="#1a2c4e"/>
+            </svg>
+            <span class="sign">
+              <span class="bname">Congress</span>
+              <span class="bstat" id="cityParlStat" style="display:block">20 seats · one bill at a time</span>
+              <span class="enter">Enter →</span>
+            </span>
+          </button>
+
+          <!-- Treasury -->
+          <button type="button" class="building" data-goto="treasury" aria-label="Enter the Treasury">
+            <svg class="art" viewBox="0 0 220 190" aria-hidden="true">
+              <rect x="38" y="34" width="144" height="132" rx="14" fill="#2c4470" stroke="#6db3f2" stroke-width="3"/>
+              <rect x="52" y="48" width="116" height="104" rx="10" fill="#1a2c4e"/>
+              <circle cx="110" cy="100" r="38" fill="none" stroke="#e8b64c" stroke-width="7"/>
+              <circle cx="110" cy="100" r="10" fill="#e8b64c"/>
+              <g stroke="#e8b64c" stroke-width="6" stroke-linecap="round">
+                <path d="M110 66v18M110 116v18M76 100h18M126 100h18M86 76l13 13M121 111l13 13M134 76l-13 13M99 111l-13 13"/>
+              </g>
+              <circle cx="162" cy="58" r="5" fill="#9db1c9"/><circle cx="58" cy="58" r="5" fill="#9db1c9"/>
+              <circle cx="162" cy="142" r="5" fill="#9db1c9"/><circle cx="58" cy="142" r="5" fill="#9db1c9"/>
+              <rect x="24" y="168" width="172" height="10" fill="#1a2c4e"/>
+            </svg>
+            <span class="sign">
+              <span class="bname">Treasury</span>
+              <span class="bstat" id="cityTreasuryStat" style="display:block">Bonds &amp; influence</span>
+              <span class="enter">Enter →</span>
+            </span>
+          </button>
+
+          <!-- News tower -->
+          <button type="button" class="building" data-goto="news" aria-label="Enter the News Tower">
+            <svg class="art" viewBox="0 0 220 190" aria-hidden="true">
+              <path d="M110 6v34" stroke="#9db1c9" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="110" cy="8" r="6" fill="#ff6f61"/>
+              <path d="M84 26a34 34 0 0 1 52 0M72 38a52 52 0 0 1 76 0" fill="none" stroke="#6db3f2" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+              <polygon points="72,178 86,52 134,52 148,178" fill="#2c4470" stroke="#22365c" stroke-width="3"/>
+              <rect x="80" y="60" width="60" height="26" rx="5" fill="#0a1428" stroke="#e8b64c" stroke-width="2.5"/>
+              <text x="110" y="79" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="15" font-weight="700" fill="#2ee6a8">NEWS</text>
+              <g fill="#f5dfae">
+                <rect x="88" y="98" width="12" height="14"/><rect x="106" y="98" width="12" height="14"/><rect x="124" y="98" width="12" height="14"/>
+                <rect x="90" y="122" width="12" height="14"/><rect x="108" y="122" width="12" height="14"/><rect x="126" y="122" width="12" height="14"/>
+                <rect x="92" y="146" width="12" height="14"/><rect x="110" y="146" width="12" height="14"/>
+              </g>
+              <rect x="58" y="168" width="104" height="10" fill="#1a2c4e"/>
+            </svg>
+            <span class="sign">
+              <span class="bname">News Tower</span>
+              <span class="bstat" id="cityNewsStat" style="display:block">Forces &amp; headlines</span>
+              <span class="enter">Enter →</span>
+            </span>
+          </button>
+
+          <!-- Country dossier -->
+          <button type="button" class="building" data-goto="country" aria-label="Open the United States country dossier">
+            <svg class="art" viewBox="0 0 220 190" aria-hidden="true">
+              <rect x="30" y="26" width="160" height="118" rx="10" fill="#f3e7c8" stroke="#b8862a" stroke-width="3"/>
+              <g>
+                <rect x="30" y="26" width="160" height="13" fill="#d64541"/><rect x="30" y="52" width="160" height="13" fill="#d64541"/>
+                <rect x="30" y="78" width="160" height="13" fill="#d64541"/><rect x="30" y="104" width="160" height="13" fill="#d64541"/>
+                <rect x="30" y="130" width="160" height="14" fill="#d64541"/>
+              </g>
+              <rect x="30" y="26" width="72" height="65" fill="#274b8f"/>
+              <g fill="#fff">
+                <circle cx="44" cy="40" r="3.4"/><circle cx="62" cy="40" r="3.4"/><circle cx="80" cy="40" r="3.4"/>
+                <circle cx="53" cy="54" r="3.4"/><circle cx="71" cy="54" r="3.4"/><circle cx="89" cy="54" r="3.4"/>
+                <circle cx="44" cy="68" r="3.4"/><circle cx="62" cy="68" r="3.4"/><circle cx="80" cy="68" r="3.4"/>
+                <circle cx="53" cy="82" r="3.4"/><circle cx="71" cy="82" r="3.4"/>
+              </g>
+              <path d="M118 118l14-10 12 7 16-13" fill="none" stroke="#0d6e4c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="52" y="152" width="116" height="12" rx="4" fill="#22365c"/>
+              <rect x="40" y="168" width="140" height="10" fill="#1a2c4e"/>
+            </svg>
+            <span class="sign">
+              <span class="bname">United States</span>
+              <span class="bstat" style="display:block">Country dossier · red vs blue, people, industry</span>
+              <span class="enter">Open →</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="city-bottom">
+        <ul class="objectives" id="objectives" aria-label="Objectives"></ul>
+        <div class="headline" id="cityHeadline"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MARKET ===== -->
+  <section class="screen" id="screen-market" aria-label="ETF market" hidden>
+    <div class="screen-inner">
+      <div class="screen-head">
+        <button type="button" class="back-btn" data-goto="city">← City</button>
+        <h2>ETF <span class="amp">Exchange</span></h2>
+        <p class="sub">Six industry ETFs — each a basket of many US companies, so sector forces matter more than single-company luck. Tap a tile to inspect it. <b>Buys execute at the ask, sells at the bid</b>, plus 0.10% commission (min $0.50): every trade ticket shows the full cost before you confirm.</p>
+      </div>
+      <div class="panel chart-card"><div id="chartArea"></div></div>
+      <div class="tradebar">
+        <span class="lbl">Trade size (whole units)</span>
+        <div class="seg" id="qtySeg" role="group" aria-label="Trade quantity"></div>
+      </div>
+      <div id="stockList"></div>
+    </div>
+  </section>
+
+
+  <!-- ===== PORTFOLIO ===== -->
+  <section class="screen" id="screen-portfolio" aria-label="Your portfolio" hidden>
+    <div class="screen-inner">
+      <div class="screen-head">
+        <button type="button" class="back-btn" data-goto="city">← City</button>
+        <h2>Your <span class="amp">Portfolio</span></h2>
+        <p class="sub">Everything you own in one place. ETFs are valued at the <b>bid</b> — what you would actually receive if you sold now (before commission) — so net worth is a liquidation value, not a mid-price fantasy.</p>
+      </div>
+      <div id="portfolioArea"></div>
+    </div>
+  </section>
+
+  <!-- ===== PARLIAMENT ===== -->
+  <section class="screen" id="screen-parliament" aria-label="Congress" hidden>
+    <div class="screen-inner">
+      <div class="screen-head">
+        <button type="button" class="back-btn" data-goto="city">← City</button>
+        <h2>Congress <span class="amp">· 20 seats</span></h2>
+        <p class="sub">A playable simplification of the real US Congress (535 voting members, two chambers): one bill at a time, committee to final vote over a few weeks. Eleven seats pass a law; 10–10 fails. See the United States dossier for the real red/blue baseline.</p>
+      </div>
+      <div id="lastResult"></div>
+      <div class="parl-grid">
+        <div class="bill-card" id="billArea"></div>
+        <div class="panel chamber">
+          <div id="seatsArea"></div>
+          <div id="lobbyArea"></div>
+        </div>
+      </div>
+      <ul class="past" id="pastBills" aria-label="Past votes"></ul>
+    </div>
+  </section>
+
+  <!-- ===== TREASURY ===== -->
+  <section class="screen" id="screen-treasury" aria-label="Treasury" hidden>
+    <div class="screen-inner">
+      <div class="screen-head">
+        <button type="button" class="back-btn" data-goto="city">← City</button>
+        <h2>The <span class="amp">Treasury</span></h2>
+        <p class="sub">Two ways to put profits to work: lend to the US government by buying Treasury bonds for a fixed yield, or buy the political capital that moves votes in Congress.</p>
+      </div>
+      <div class="treasury-grid">
+        <div class="panel">
+          <div class="tradebar">
+            <span class="lbl">Bond purchase size</span>
+            <div class="seg" id="bondSeg" role="group" aria-label="Bond purchase amount"></div>
+          </div>
+          <div class="bond-terms" id="bondTerms"></div>
+          <div id="bondHoldings"></div>
+        </div>
+        <div class="panel">
+          <div id="influenceArea"></div>
+          <p class="vault-note">Bond yields follow the policy rate, so buying right after a rate rise locks in a better return — while that same rise is cooling growth and inflation, which is exactly when steady bond income shines. Influence is the opposite bet: it only pays if a vote goes your way. <b>Bonds and influence carry no commission and no spread</b> — trading costs apply only to ETF trades.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== NEWS / FORCES ===== -->
+  <section class="screen" id="screen-news" aria-label="Forces and news" hidden>
+    <div class="screen-inner">
+      <div class="screen-head">
+        <button type="button" class="back-btn" data-goto="city">← City</button>
+        <h2>News <span class="amp">Tower</span></h2>
+        <p class="sub">The five forces push on each other, not just on prices. The interest rate is set by the Federal Reserve — learn the chain and you can anticipate second-order effects before the market does.</p>
+      </div>
+      <div class="news-grid">
+        <div class="panel">
+          <h3>Forces moving prices</h3>
+          <div class="chain" aria-label="How the forces affect each other">
+            <span class="chain-chip gold">Interest rate</span><span class="chain-arrow">─cools─▶</span>
+            <span class="chain-chip">Growth</span><span class="chain-arrow">─feeds─▶</span>
+            <span class="chain-chip">Inflation</span><span class="chain-arrow">─provokes─▶</span>
+            <span class="chain-chip gold">Federal Reserve</span><span class="chain-arrow">─resets─▶</span>
+            <span class="chain-chip gold">Rate</span>
+          </div>
+          <div class="chain">
+            <span class="chain-chip">Energy</span><span class="chain-arrow">─pushes─▶</span>
+            <span class="chain-chip">Inflation ↑ · Growth ↓</span><span class="chain-arrow">─swings─▶</span>
+            <span class="chain-chip">Sentiment</span><span class="chain-arrow">─lifts/drags─▶</span>
+            <span class="chain-chip">ETF odds</span>
+          </div>
+          <div id="macroArea"></div>
+        </div>
+        <div class="panel">
+          <h3>News wire</h3>
+          <ul class="news" id="newsList"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- ===== COUNTRY DOSSIER: UNITED STATES ===== -->
+  <section class="screen" id="screen-country" aria-label="United States country dossier" hidden>
+    <div class="screen-inner">
+      <div class="screen-head">
+        <button type="button" class="back-btn" data-goto="city">← City</button>
+        <h2>United States <span class="amp">· country dossier</span></h2>
+        <p class="sub">You are investing in the world's largest economy. Real-world baseline figures, each labelled with its year and source — the game then simulates what happens next.</p>
+      </div>
+      <div class="country-tabs" role="group" aria-label="Dossier sections">
+        <button type="button" data-ctab="overview" aria-pressed="true">🗺 Red vs Blue</button>
+        <button type="button" data-ctab="people" aria-pressed="false">👥 People &amp; Economy</button>
+        <button type="button" data-ctab="industry" aria-pressed="false">🏭 Resources &amp; Industry</button>
+        <button type="button" data-ctab="parties" aria-pressed="false">🏛 Parties &amp; Risks</button>
+      </div>
+
+      <!-- Overview: map + politics -->
+      <div class="ctab" id="ctab-overview">
+        <div class="country-grid">
+          <div class="panel">
+            <h3>Red vs blue — 2024 presidential result by state</h3>
+            <div class="us-map" id="usMap" role="img" aria-label="Tile map of the United States coloured by the 2024 presidential winner in each state: Republican states in red, Democratic states in blue, with the seven swing states ringed in gold"></div>
+            <div class="map-legend">
+              <span><span class="sw" style="background:var(--red)"></span>Republican (red) — 31 states</span>
+              <span><span class="sw" style="background:var(--blue)"></span>Democratic (blue) — 19 states + DC</span>
+              <span><span class="sw" style="background:transparent;box-shadow:inset 0 0 0 2px var(--gold)"></span>Gold ring = 2024 swing state</span>
+            </div>
+            <p class="src">Tile map: each square is one state (+ DC), placed roughly where it sits — not to scale. Maine and Nebraska split some electoral votes by district (ME-02 went red, NE-02 blue in 2024); tiles show the statewide winner. Result: Federal Election Commission (FEC) official 2024 totals.</p>
+          </div>
+          <div class="panel">
+            <h3>The political baseline (2024 election → 119th Congress, 2025)</h3>
+            <div class="split-lbl"><b>Electoral College</b> — Donald Trump (R) beat Kamala Harris (D); 270 needed to win</div>
+            <div class="split-bar"><div class="r" style="width:58%">R 312</div><div class="b" style="width:42%">226 D</div></div>
+            <div class="split-lbl"><b>Popular vote</b> — much closer than the electoral map looks</div>
+            <div class="split-bar"><div class="r" style="width:50.8%">R 49.8%</div><div class="b" style="width:49.2%">48.3% D</div></div>
+            <div class="split-lbl"><b>Senate</b> — 100 seats, 2 per state</div>
+            <div class="split-bar"><div class="r" style="width:53%">R 53</div><div class="b" style="width:47%">47 D*</div></div>
+            <div class="split-lbl"><b>House of Representatives</b> — 435 seats, by population; one of the narrowest majorities in history</div>
+            <div class="split-bar"><div class="r" style="width:50.6%">R 220</div><div class="b" style="width:49.4%">215 D</div></div>
+            <p class="split-lbl" style="margin-top:9px">All seven swing states (AZ, GA, MI, NV, NC, PA, WI — gold-ringed) went red in 2024, giving Republicans the White House and both chambers from January 2025. But the popular vote was nearly tied, so small shifts flip control: <b>policy risk is the game</b>.</p>
+            <p class="src">*45 Democrats + 2 independents who caucus with them. Electoral/popular vote: FEC 2024. Congress: 119th Congress as elected in 2024 (Congressional Research Service profile, May 2025); vacancies and special elections move the live count, so treat this as the dated baseline, not a live tally.</p>
+            <div class="game-map-note">
+              <b>How this maps onto the game:</b> the real Congress has 535 voting members in two chambers, plus a presidential veto and a Senate filibuster — none of that fits on a game board. So the game compresses it into <b>one 20-seat chamber where 11 seats pass a bill</b> (10–10 fails). Think of the seats as roughly <b>12 red-leaning and 8 blue-leaning</b> (mirroring the 58–42 electoral split):
+              <div class="mini-seats" aria-hidden="true"><i class="r">R</i><i class="r">R</i><i class="r">R</i><i class="r">R</i><i class="r">R</i><i class="r">R</i><i class="r">R</i><i class="r">R</i><i class="r">R</i><i class="r">R</i><i class="r">R</i><i class="r">R</i><i class="b">D</i><i class="b">D</i><i class="b">D</i><i class="b">D</i><i class="b">D</i><i class="b">D</i><i class="b">D</i><i class="b">D</i></div>
+              Each bill's starting whip count (7–13 for) is the issue coalition, not the party split — some bills unite one side, others split both. Your influence flips the swing seats in the middle.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- People & economy -->
+      <div class="ctab" id="ctab-people" hidden>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="k">Population</div><div class="v">341.8m</div>
+            <p class="hook">The world's 3rd-largest population and its richest big consumer market. <b>For you:</b> the US Consumer ETF (CONS) and every consumer-facing ETF has a vast home market.</p>
+            <p class="src">Census Bureau estimate, 1 Jul 2025.</p></div>
+          <div class="stat-card"><div class="k">Median age · 65+ share</div><div class="v">39.5 yrs · 18.9%</div>
+            <p class="hook">An ageing country: nearly 1 in 5 people is 65+. <b>For you:</b> steady demand for the US Healthcare ETF (HLTH); retirement saving feeds the US Financials ETF (FIN) — but pension/health costs strain the budget.</p>
+            <p class="src">Median age: Census Bureau ACS 2025 1-year. 65+ share: Census Bureau, Jul 2025.</p></div>
+          <div class="stat-card"><div class="k">Urban share</div><div class="v">80.0%</div>
+            <p class="hook">Four in five Americans live in urban areas, yet land is plentiful. <b>For you:</b> housing and infrastructure bills bite in the metros; energy and farming dominate the rural map.</p>
+            <p class="src">2020 Census (Census Bureau urban/rural classification).</p></div>
+          <div class="stat-card"><div class="k">Median household income</div><div class="v">$84,780</div>
+            <p class="hook">High incomes power spending — and wage pressure. <b>For you:</b> the Minimum Wage and tax bills move the Consumer ETF first.</p>
+            <p class="src">Census Bureau ACS 2025 1-year estimates.</p></div>
+          <div class="stat-card"><div class="k">Unemployment · labour force</div><div class="v">4.0% · 170.5m</div>
+            <p class="hook">A tight labour market (participation 61.8%). <b>For you:</b> low unemployment supports growth but can feed wage inflation — exactly what makes the Fed hike.</p>
+            <p class="src">Bureau of Labor Statistics, Nov 2026.</p></div>
+          <div class="stat-card"><div class="k">Consumer share of GDP</div><div class="v">67.6%</div>
+            <p class="hook">America runs on the shopper: about two-thirds of output is household spending. <b>For you:</b> when sentiment or growth sours, the Consumer ETF feels it first and hardest.</p>
+            <p class="src">Bureau of Economic Analysis (BEA), 2025.</p></div>
+        </div>
+        <div class="country-grid">
+          <div class="panel">
+            <h3>What the economy produces (share of GDP, 2025)</h3>
+            <div class="sector-bars">
+              <div class="sector-row"><span>Finance, insurance &amp; real estate</span><span class="track"><i style="width:100%"></i></span><span class="pc">22.4%</span></div>
+              <div class="sector-row"><span>Professional &amp; business services</span><span class="track"><i style="width:57%"></i></span><span class="pc">12.8%</span></div>
+              <div class="sector-row"><span>Government</span><span class="track"><i style="width:50%"></i></span><span class="pc">11.1%</span></div>
+              <div class="sector-row"><span>Manufacturing</span><span class="track"><i style="width:42%"></i></span><span class="pc">9.5%</span></div>
+              <div class="sector-row"><span>Education, health &amp; social care</span><span class="track"><i style="width:39%"></i></span><span class="pc">8.7%</span></div>
+            </div>
+            <p class="split-lbl" style="margin-top:10px">Private services overall are <b>72.9%</b> of GDP, goods-producing industries <b>16.0%</b>. It is a services-and-finance economy with a big industrial core — which is why rate and sentiment moves hit your portfolio so fast.</p>
+            <p class="src">BEA, GDP by industry (value added), 2025.</p>
+          </div>
+          <div class="panel">
+            <h3>Money: GDP, the dollar and the Fed</h3>
+            <ul class="risk-list">
+              <li><b>GDP ≈ $30.8 trillion (2025), about $90,000 per person</b> — the world's largest economy. Deep, liquid markets are why your trades execute instantly. <span class="src">BEA, 2025.</span></li>
+              <li><b>The dollar is the reserve currency</b> — 56.7% of global foreign-exchange reserves, far ahead of the euro. That lets the US borrow cheaply, so your Treasury bonds are the world's safe asset. <span class="src">IMF COFER, Q2 2026.</span></li>
+              <li><b>The Federal Reserve sets the interest-rate force.</b> Its dual mandate from Congress: maximum employment and stable prices, judged as 2% inflation over the longer run. In the game its meetings are compressed to every 30 days; hot inflation raises hike odds, weak growth raises cut odds.</li>
+              <li><b>Federal debt held by the public: 99.8% of GDP</b> at the end of FY2025. Big borrowing keeps bond supply high — and makes rate rises expensive for the government itself. <span class="src">Congressional Budget Office, FY2025.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resources & industry -->
+      <div class="ctab" id="ctab-industry" hidden>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="k">Crude oil production</div><div class="v">13.2m bbl/day</div>
+            <p class="hook">The <b>world's top crude producer</b>, a record in 2024, led by Texas shale. <b>For you:</b> energy-price spikes are a terms-of-trade gain for the US, not just a cost — but they still feed inflation.</p>
+            <p class="src">Energy Information Administration (EIA), 2024.</p></div>
+          <div class="stat-card"><div class="k">Natural gas production</div><div class="v">≈38 Tcf</div>
+            <p class="hook">Also the world's top gas producer; gas is ~38% of US energy production. <b>For you:</b> cheap gas underpins chemicals and the US Industrials ETF (INDU); the US Clean Energy ETF (CLEN) competes with it.</p>
+            <p class="src">EIA, dry natural gas, 2024.</p></div>
+          <div class="stat-card"><div class="k">Agricultural exports</div><div class="v">$176bn</div>
+            <p class="hook">Corn, soybeans, wheat and cattle from the Midwest farm belt feed the world. <b>For you:</b> tariffs and trade fights hit farm incomes — and the Consumer ETF's input costs.</p>
+            <p class="src">USDA Economic Research Service, calendar 2024.</p></div>
+          <div class="stat-card"><div class="k">Healthcare spending</div><div class="v">18.0% of GDP</div>
+            <p class="hook">By far the world's most expensive health system. <b>For you:</b> the US Healthcare ETF (HLTH) sits in a huge, politically contested market — expansion bills are its tailwind, cost-cutting its risk.</p>
+            <p class="src">Centers for Medicare &amp; Medicaid Services, 2024.</p></div>
+        </div>
+        <div class="panel">
+          <h3>Your six industry ETFs, mapped to real American industry hubs — tap one to inspect it in the market</h3>
+          <div class="hub-grid">
+            <button type="button" class="hub-card" data-action="hub" data-id="nova">
+              <span class="hub-head"><span class="sector-ico" data-sector-icon="Technology"></span><span><span class="ticker">TECH</span> US Technology ETF<br><span style="color:var(--muted);font-size:.8rem">Technology</span></span></span>
+              <div class="place">📍 Silicon Valley, California · Austin, Texas · Seattle</div>
+              <p>Chips and software. <b>Watch:</b> interest rates and sentiment (growth ETFs fall hardest when money tightens). <b>Bills:</b> Tech Subsidy and Privacy Law.</p>
+            </button>
+            <button type="button" class="hub-card" data-action="hub" data-id="grid">
+              <span class="hub-head"><span class="sector-ico" data-sector-icon="Clean Energy"></span><span><span class="ticker">CLEN</span> US Clean Energy ETF<br><span style="color:var(--muted);font-size:.8rem">Clean Energy</span></span></span>
+              <div class="place">📍 Texas wind &amp; solar · California · Midwest wind belt</div>
+              <p>Wind, solar and storage competing with shale gas. <b>Watch:</b> energy prices. <b>Bills:</b> Green Energy Mandate and Carbon Tax.</p>
+            </button>
+            <button type="button" class="hub-card" data-action="hub" data-id="medi">
+              <span class="hub-head"><span class="sector-ico" data-sector-icon="Healthcare"></span><span><span class="ticker">HLTH</span> US Healthcare ETF<br><span style="color:var(--muted);font-size:.8rem">Healthcare</span></span></span>
+              <div class="place">📍 Boston biotech · Minneapolis devices · Nashville hospitals</div>
+              <p>The defensive holding: demand barely moves with growth. <b>Watch:</b> politics more than the cycle. <b>Bills:</b> Healthcare Expansion.</p>
+            </button>
+            <button type="button" class="hub-card" data-action="hub" data-id="bank">
+              <span class="hub-head"><span class="sector-ico" data-sector-icon="Financials"></span><span><span class="ticker">FIN</span> US Financials ETF<br><span style="color:var(--muted);font-size:.8rem">Financials</span></span></span>
+              <div class="place">📍 Wall Street, New York · Charlotte, North Carolina</div>
+              <p>The world's deepest capital markets. <b>Watch:</b> rate rises help lending margins; recessions hurt loans. <b>Bills:</b> Bank Deregulation, Housing Boost.</p>
+            </button>
+            <button type="button" class="hub-card" data-action="hub" data-id="food">
+              <span class="hub-head"><span class="sector-ico" data-sector-icon="Consumer"></span><span><span class="ticker">CONS</span> US Consumer ETF<br><span style="color:var(--muted);font-size:.8rem">Consumer</span></span></span>
+              <div class="place">📍 Midwest farm belt (Iowa, Illinois) · Chicago food processing</div>
+              <p>Feeds the 341.8m-strong home market. <b>Watch:</b> growth, inflation and energy (fuel + fertiliser). <b>Bills:</b> Minimum Wage, Tariffs, Small Business Tax Cut.</p>
+            </button>
+            <button type="button" class="hub-card" data-action="hub" data-id="steel">
+              <span class="hub-head"><span class="sector-ico" data-sector-icon="Industrials"></span><span><span class="ticker">INDU</span> US Industrials ETF<br><span style="color:var(--muted);font-size:.8rem">Industrials</span></span></span>
+              <div class="place">📍 Pittsburgh &amp; the Great Lakes · Gulf Coast (Texas, Louisiana)</div>
+              <p>Steel, machinery and defence supply chains; reshoring of chips, batteries and factories is its growth story. <b>Watch:</b> growth and energy costs. <b>Bills:</b> Infrastructure, Tariffs, Carbon Tax.</p>
+            </button>
+          </div>
+          <p class="src">Hubs are the real geographic centres of each industry; the six ETFs are fictional baskets modelled on real sector funds. Defence manufacturing (aerospace in California, Texas, Virginia and Alabama) is folded into the Industrials ETF rather than listed separately.</p>
+        </div>
+      </div>
+
+      <!-- Parties & risks -->
+      <div class="ctab" id="ctab-parties" hidden>
+        <div class="party-grid">
+          <div class="party-card red">
+            <h3>🔴 Republicans — red</h3>
+            <p class="tag">Typically favour smaller government, lower taxes and deregulation. Strongest in the South, Mountain West and rural areas. Factions range from free-market to populist-nationalist, so positions vary.</p>
+            <ul>
+              <li><b>Tax:</b> lower income, corporate and capital-gains taxes</li>
+              <li><b>Regulation:</b> lighter rules on banks, business and land use</li>
+              <li><b>Energy:</b> more oil &amp; gas drilling and pipelines; sceptical of climate mandates and carbon taxes</li>
+              <li><b>Trade:</b> tariffs and industrial protection, especially against China</li>
+              <li><b>Healthcare:</b> market-based, private insurance; resist coverage expansion</li>
+              <li><b>Tech:</b> chip controls on China, pushback on content moderation; mixed on antitrust</li>
+            </ul>
+            <div class="bill-chips"><span>Likely backs: Bank Deregulation</span><span>Small Business Tax Cut</span><span>Tariff Package</span><span>Tech Subsidy (China angle)</span></div>
+          </div>
+          <div class="party-card blue">
+            <h3>🔵 Democrats — blue</h3>
+            <p class="tag">Typically favour a more active government on healthcare, climate and inequality. Strongest on the coasts and in big metros. Factions range from centrist to progressive, so positions vary.</p>
+            <ul>
+              <li><b>Tax:</b> higher taxes on top incomes, corporations and capital gains to fund services</li>
+              <li><b>Regulation:</b> stronger consumer, labour and environmental rules</li>
+              <li><b>Energy:</b> renewables and climate policy; carbon pricing and clean-energy mandates</li>
+              <li><b>Trade:</b> alliances and targeted China controls, with labour/environment standards</li>
+              <li><b>Healthcare:</b> expand coverage and the public role (Medicare/Medicaid)</li>
+              <li><b>Tech:</b> privacy and antitrust enforcement; industrial policy for chips and clean tech</li>
+            </ul>
+            <div class="bill-chips"><span>Likely backs: Green Mandate</span><span>Carbon Tax</span><span>Healthcare Expansion</span><span>Minimum Wage Rise</span><span>Capital Gains Rise</span><span>Privacy Law</span></div>
+          </div>
+        </div>
+        <p class="split-lbl">Infrastructure, housing construction and chip subsidies can draw support from both sides. Use the profiles to guess which way a bill leans — then check the actual whip count in Congress, because that is what your influence has to move.</p>
+        <div class="risk-grid">
+          <div class="panel">
+            <h3>Strengths — why capital piles in</h3>
+            <ul class="risk-list">
+              <li><b>Deepest capital markets on Earth</b> — the dollar (56.7% of global reserves, IMF Q2 2026) and Treasury market make US assets the default safe haven.</li>
+              <li><b>Innovation engine</b> — Silicon Valley, top universities and venture capital keep producing the next generation of tech giants.</li>
+              <li><b>Energy and food abundance</b> — top oil and gas producer (EIA 2024) and a farm-export giant ($176bn, USDA 2024): supply shocks hurt less.</li>
+              <li><b>341.8m rich consumers</b> spending 67.6% of GDP — domestic demand can carry growth when exports falter.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>Vulnerabilities — your risk factors</h3>
+            <ul class="risk-list">
+              <li><b>Federal debt 99.8% of GDP</b> (CBO, end-FY2025) — rate rises now squeeze the government budget itself; watch bond yields.</li>
+              <li><b>Polarisation with razor-thin margins</b> — a 220–215 House means a handful of seats decide tax, energy and healthcare law. In game terms: every flip matters.</li>
+              <li><b>Healthcare costs 18.0% of GDP</b> (CMS 2024) and an ageing population (18.9% aged 65+) — long-run fiscal pressure behind the Healthcare ETF's market.</li>
+              <li><b>Housing affordability and supply chains</b> — expensive homes in job-rich metros, and dependence on imported chips and goods that tariffs can disrupt.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="src">Sources for this dossier: Census Bureau (population Jul 2025; ACS 2025; 2020 Census urban share) · BEA (GDP and industry shares, 2025) · BLS (labour market, Nov 2026) · FEC (2024 election) · Congressional Research Service (119th Congress, May 2025) · EIA (oil &amp; gas, 2024) · USDA ERS (farm exports, 2024) · CMS (health spending, 2024) · CBO (federal debt, FY2025) · IMF COFER (dollar reserves, Q2 2026) · Federal Reserve (dual mandate). Party profiles are neutral summaries of typical positions, not endorsements.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="hintbar" id="hintBar" role="status"></div>
+
+<!-- ================= DOCK ================= -->
+<nav class="dock" aria-label="Game screens">
+  <button type="button" class="dock-btn" data-goto="city" aria-pressed="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l4-3v14M9 21V5l6-2v18M15 21v-9l4 2v7"/></svg>
+    City</button>
+  <button type="button" class="dock-btn" data-goto="market" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/><path d="M3 21h18"/></svg>
+    Market</button>
+  <button type="button" class="dock-btn" data-goto="portfolio" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a3 3 0 0 1 6 0v2M3 13h18"/></svg>
+    Portfolio</button>
+  <button type="button" class="dock-btn" data-goto="parliament" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 7 0 0 1 14 0M12 4V2M4 11h16M6 11v7M10 11v7M14 11v7M18 11v7M3 21h18M4 18h16"/></svg>
+    Congress<span class="dock-badge" id="parlBadge">—</span></button>
+  <button type="button" class="dock-btn" data-goto="treasury" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="4"/><path d="M12 8.5v2M12 14.5v2M8 12.5h2M14 12.5h2"/></svg>
+    Treasury</button>
+  <button type="button" class="dock-btn" data-goto="news" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 8h3v9a2 2 0 0 1-2 2M7 9h7M7 13h7M7 17h4"/></svg>
+    News</button>
+  <button type="button" class="dock-btn" data-goto="country" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4"/><path d="M4 5h13l-2.5 3.5L17 12H4"/></svg>
+    Country</button>
+  <button type="button" class="dock-btn" id="dockHelp">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.8.3-.9.8-.9 1.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
+    Help</button>
+</nav>
+
+<!-- ================= HELP OVERLAY ================= -->
+<div class="overlay" id="helpOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="overlay-card">
+    <h2 id="helpTitle">How to <em>play</em></h2>
+    <ol>
+      <li><b>You are investing in the United States.</b> Enter buildings from the city map (or the dock below): ETF Exchange to trade, <b>Portfolio</b> to manage everything you own, Congress to lobby, Treasury for bonds &amp; influence, News Tower for the forces behind prices — and the <b>United States dossier</b> for the real country behind the game: red vs blue map, demographics, industry hubs and party profiles.</li>
+      <li><b>Trade industry ETFs.</b> Six baskets — TECH, CLEN, HLTH, FIN, CONS, INDU — each holding many companies in one industry, so single-company shocks are muted and sector forces drive returns. Whole units only. Each tile shows its chance of rising tomorrow, pushed by interest rates, inflation, growth, sentiment and energy prices — plus news and laws. A rate rise drags most ETFs down but helps Financials.</li>
+      <li><b>Trading costs are real.</b> Every ETF quotes a <b>bid</b> (you sell here), an <b>ask</b> (you buy here) and a mid price. Liquid ETFs (TECH, FIN) spread ~0.08%, HLTH ~0.10%, CONS ~0.12%, INDU ~0.15%, and thinner CLEN ~0.45% in calm markets — spreads widen when sentiment turns fearful or prices jump. On top, commission is <b>0.10% of trade value, minimum $0.50</b>. The trade ticket shows execution price, spread cost, commission, total and break-even move <b>before</b> you confirm. Your portfolio is valued at bid. Bonds and influence have no commission. Overtrading visibly bleeds — total costs paid are tracked on the Portfolio page.</li>
+      <li><b>Manage from the Portfolio page.</b> Net worth (at bid), allocation donut, every holding with average cost, weight and unrealised P&amp;L, bonds with maturity countdowns, influence balance, and quick buy/sell buttons — no hunting through the market.</li>
+      <li><b>The forces push each other — nonlinearly.</b> Each force has a neutral zone where it exerts almost no pressure (rates 3–5%, growth 0 to +0.35, energy −0.3 to +0.3). Beyond the threshold, pressure grows with the <b>square</b> of the excess and builds day by day: a 5% rate does nothing to sentiment, 6% = 1 unit of drag, 7% = 4 units, 8% = 9 (capped). Very low rates boost growth and sentiment the same squared way — bubble risk included. Overheating growth and hot energy feed inflation convexly; recession hits sentiment disproportionately; hike odds grow with the square of inflation above 3%. Watch the zoned gauges and pressure meters in the News Tower.</li>
+      <li><b>Buy bonds</b> for a steadier return. Their yield follows the policy rate, so they pay more after rate rises. Money is locked until maturity (or sold early at a 2% penalty).</li>
+      <li><b>Buy political influence</b> with your profits. The price rises the more you buy.</li>
+      <li><b>Lobby Congress.</b> The real Congress has 535 voting members; the game compresses it to 20 seats (roughly 12 red-leaning, 8 blue-leaning, mirroring the 2024 result). A bill needs 11 of 20 seats to pass; 10–10 fails. Bills start at 7–13 for, so the decisive move is usually 1–3 seats. Flipping costs influence on a square curve: <b>1 seat = 1, 2 seats = 4, 3 seats = 9, 4 seats = 16</b> in total. You start with 5 ◆ and influence starts at $250 a point, so flipping 2 seats is affordable early and 3 is a mid-game goal — 5 seats (25 ◆) stays very expensive. Winning a vote you backed earns +2 ◆. Check what the law does to the ETFs you hold before you spend. Laws also feed back into the forces — a rate cap really moves the policy rate.</li>
+      <li><b>Control time.</b> Pause to think, step one day at a time, or fast-forward through a bill's committee stage.</li>
+    </ol>
+    <p class="keys">Keys: <kbd>Space</kbd> pause / play · <kbd>1</kbd>–<kbd>7</kbd> jump to a screen · <kbd>Esc</kbd> back to the city</p>
+    <p class="career" id="careerLine"></p>
+    <div class="overlay-actions">
+      <button type="button" class="reset" id="resetBtn" data-focus="reset">Start a new game</button>
+      <button type="button" class="close-btn" id="helpClose">Back to the city</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="tradeOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="tradeTitle">
+  <div class="overlay-card" id="tradeCard"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+
+"use strict";
+/* ============================== helpers ============================== */
+var $ = function(id){ return document.getElementById(id); };
+function clamp(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
+function rand(lo,hi){ return lo + Math.random()*(hi-lo); }
+function randInt(lo,hi){ return Math.floor(rand(lo,hi+1)); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function money(v){
+  var neg = v < 0; v = Math.abs(v);
+  var s = v >= 1000 ? Math.round(v).toLocaleString("en-US") : (Number.isInteger(v) ? String(v) : v.toFixed(2));
+  return (neg ? "-$" : "$") + s;
+}
+function pct(v,digits){ return (v>=0?"+":"") + v.toFixed(digits==null?1:digits) + "%"; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var MDAYS=[31,28,31,30,31,30,31,31,30,31,30,31];
+function dateLabel(day){
+  var d = day-1, year = Math.floor(d/365)+1; d = d%365;
+  var m=0; while(d >= MDAYS[m]){ d -= MDAYS[m]; m++; }
+  return (d+1)+" "+MONTHS[m]+" · Year "+year;
+}
+
+/* ============================== game data ============================== */
+/* sens: percentage-points of "chance to rise" per unit of each factor.
+   rate/inflation: per 1% away from neutral (4% / 2.5%). growth/sentiment/energy: per 1.0 of a -1..1 index. */
+var STOCK_DEFS=[
+ {id:"nova", ticker:"TECH", name:"US Technology ETF", sector:"Technology", price:84,  vol:1.9, base:1.4, spread:0.08, color:"#6db3f2",
+  sens:{rate:-2.2, inflation:-0.8, growth:3.0, sentiment:4.0, energy:-0.5}},
+ {id:"grid", ticker:"CLEN", name:"US Clean Energy ETF", sector:"Clean Energy", price:46, vol:1.7, base:1.1, spread:0.45, color:"#2ee6a8",
+  sens:{rate:-2.0, inflation:0.4, growth:1.5, sentiment:2.6, energy:3.5}},
+ {id:"medi", ticker:"HLTH", name:"US Healthcare ETF", sector:"Healthcare", price:62,  vol:1.0, base:0.8, spread:0.10, color:"#c792ea",
+  sens:{rate:-0.6, inflation:-0.3, growth:0.8, sentiment:1.2, energy:-0.4}},
+ {id:"bank", ticker:"FIN", name:"US Financials ETF", sector:"Financials", price:38,  vol:1.3, base:0.7, spread:0.08, color:"#e8b64c",
+  sens:{rate:0.9,  inflation:-0.5, growth:2.5, sentiment:3.0, energy:-0.3}},
+ {id:"food", ticker:"CONS", name:"US Consumer ETF", sector:"Consumer",   price:29,  vol:1.1, base:0.9, spread:0.12, color:"#e8845a",
+  sens:{rate:-1.2, inflation:-1.5, growth:3.5, sentiment:2.4, energy:-1.5}},
+ {id:"steel",ticker:"INDU", name:"US Industrials ETF", sector:"Industrials", price:51,  vol:1.4, base:0.5, spread:0.15, color:"#9db1c9",
+  sens:{rate:-1.4, inflation:-1.0, growth:4.0, sentiment:2.8, energy:-2.5}}
+];
+
+/* Bill effects are data, interpreted by applyEffects().
+   sectorJump/sectorDrift/allDrift/macro/rate/cashPct/bondBonus/sentiment */
+var BILL_DEFS=[
+ {id:"techsub", title:"Tech Innovation Subsidy", sponsor:"Innovation Committee",
+  summary:"Tax credits and research grants for domestic chipmakers and software firms, paid for from general revenue.",
+  sectors:["Technology"],
+  passText:"The Technology ETF jumps and keep a tailwind for a month.",
+  failText:"Tech firms warn of lost ground; the sector cools slightly.",
+  pass:[{t:"sectorJump",sector:"Technology",v:6},{t:"sectorDrift",sector:"Technology",v:2.2,days:30},{t:"macro",key:"growth",v:0.06}],
+  fail:[{t:"sectorDrift",sector:"Technology",v:-1.0,days:14}]},
+ {id:"green", title:"Green Energy Mandate", sponsor:"Environment Committee",
+  summary:"Utilities must source 60% of power from renewables within five years, with penalties for heavy emitters.",
+  sectors:["Clean Energy","Industrials"],
+  passText:"The US Clean Energy ETF (CLEN) surges on guaranteed demand; the US Industrials ETF (INDU) faces compliance costs.",
+  failText:"Renewable firms lose momentum; heavy industry breathes easier.",
+  pass:[{t:"sectorJump",sector:"Clean Energy",v:7},{t:"sectorDrift",sector:"Clean Energy",v:2.0,days:30},{t:"sectorDrift",sector:"Industrials",v:-1.2,days:21}],
+  fail:[{t:"sectorDrift",sector:"Clean Energy",v:-1.4,days:14},{t:"sectorDrift",sector:"Industrials",v:0.8,days:14}]},
+ {id:"bankdereg", title:"Bank Deregulation Act", sponsor:"Finance Committee",
+  summary:"Loosens capital requirements and lending rules for large banks to 'unlock credit growth'.",
+  sectors:["Financials"],
+  passText:"The US Financials ETF (FIN) rallies and market sentiment lifts — lending gets easier.",
+  failText:"Banks stay tightly leashed; the Financials ETF sags.",
+  pass:[{t:"sectorJump",sector:"Financials",v:5.5},{t:"sentiment",v:0.18},{t:"macro",key:"growth",v:0.1}],
+  fail:[{t:"sectorDrift",sector:"Financials",v:-1.2,days:14}]},
+ {id:"capgains", title:"Capital Gains Tax Rise", sponsor:"Treasury Bench",
+  summary:"Raises the tax on investment profits and share dividends to fund public services.",
+  sectors:["Technology","Financials","Consumer","Industrials","Healthcare","Clean Energy"],
+  passText:"A one-off levy trims your cash, and every ETF carries a headwind while investors reprice.",
+  failText:"Investors celebrate; the whole market gets a lift.",
+  pass:[{t:"cashPct",v:-2.5},{t:"allDrift",v:-1.6,days:21}],
+  fail:[{t:"allDrift",v:1.2,days:14},{t:"sentiment",v:0.12}]},
+ {id:"infra", title:"National Infrastructure Bill", sponsor:"Works Committee",
+  summary:"A multi-year programme of rail, ports and power-grid construction, financed by government borrowing.",
+  sectors:["Industrials","Financials"],
+  passText:"The US Industrials ETF (INDU) and Financials win big contracts; inflation ticks up on the spending.",
+  failText:"Construction firms lose a pipeline of work.",
+  pass:[{t:"sectorJump",sector:"Industrials",v:5.5},{t:"sectorDrift",sector:"Financials",v:1.2,days:21},{t:"macro",key:"inflation",v:0.25},{t:"macro",key:"growth",v:0.12}],
+  fail:[{t:"sectorDrift",sector:"Industrials",v:-1.2,days:14}]},
+ {id:"health", title:"Healthcare Expansion Act", sponsor:"Health Committee",
+  summary:"Expands public coverage and funds new hospital capacity, contracting heavily with private providers.",
+  sectors:["Healthcare"],
+  passText:"The US Healthcare ETF (HLTH) wins long-term contracts and a durable tailwind.",
+  failText:"Healthcare providers lose expected funding.",
+  pass:[{t:"sectorJump",sector:"Healthcare",v:5},{t:"sectorDrift",sector:"Healthcare",v:1.8,days:30},{t:"macro",key:"growth",v:0.04}],
+  fail:[{t:"sectorDrift",sector:"Healthcare",v:-1.2,days:14}]},
+ {id:"ratecap", title:"Interest Rate Cap", sponsor:"Household Relief Group",
+  summary:"Congress pressures the Federal Reserve to cap borrowing costs, forcing the policy rate down.",
+  sectors:["Technology","Clean Energy","Financials"],
+  passText:"The policy rate is forced down 0.75%. Growth ETFs love it; future bond yields fall.",
+  failText:"The Federal Reserve reasserts its independence and nudges rates up to prove the point.",
+  pass:[{t:"rate",v:-0.75},{t:"sentiment",v:0.15}],
+  fail:[{t:"rate",v:0.25}]},
+ {id:"tariff", title:"Trade Tariff Package", sponsor:"Industry Committee",
+  summary:"New tariffs on imported goods to protect domestic manufacturers — at the cost of higher prices.",
+  sectors:["Industrials","Consumer","Technology"],
+  passText:"The US Industrials ETF (INDU) gains protection, but consumer and tech firms pay more for inputs and inflation rises.",
+  failText:"Open trade holds; importers and consumers benefit.",
+  pass:[{t:"sectorDrift",sector:"Industrials",v:1.8,days:28},{t:"sectorDrift",sector:"Consumer",v:-1.6,days:28},{t:"sectorDrift",sector:"Technology",v:-1.2,days:28},{t:"macro",key:"inflation",v:0.35}],
+  fail:[{t:"sectorDrift",sector:"Consumer",v:1.0,days:14},{t:"macro",key:"inflation",v:-0.15}]},
+ {id:"wage", title:"Minimum Wage Rise", sponsor:"Labour Committee",
+  summary:"A substantial rise in the minimum wage, putting more money in shoppers' pockets and more cost on employers.",
+  sectors:["Consumer","Industrials"],
+  passText:"Consumer spending strengthens, but margins at labour-heavy firms are squeezed.",
+  failText:"Employers keep costs down; consumer demand stays soft.",
+  pass:[{t:"sectorDrift",sector:"Consumer",v:1.4,days:28},{t:"sectorDrift",sector:"Industrials",v:-1.0,days:28},{t:"macro",key:"growth",v:0.08},{t:"macro",key:"inflation",v:0.15}],
+  fail:[{t:"sectorDrift",sector:"Industrials",v:0.8,days:14},{t:"sectorDrift",sector:"Consumer",v:-0.7,days:14}]},
+ {id:"housing", title:"Housing Construction Boost", sponsor:"Works Committee",
+  summary:"Fast-track planning and subsidised mortgages to get homes built faster.",
+  sectors:["Financials","Industrials"],
+  passText:"Mortgage lending and building materials both boom.",
+  failText:"The housing shortage grinds on; lenders and builders lose momentum.",
+  pass:[{t:"sectorJump",sector:"Financials",v:5},{t:"sectorDrift",sector:"Industrials",v:1.6,days:28},{t:"macro",key:"growth",v:0.1}],
+  fail:[{t:"sectorDrift",sector:"Financials",v:-0.9,days:14},{t:"sectorDrift",sector:"Industrials",v:-0.9,days:14}]},
+ {id:"carbon", title:"Carbon Tax", sponsor:"Environment Committee",
+  summary:"A tax on carbon emissions that rewards clean energy and punishes polluters.",
+  sectors:["Clean Energy","Industrials"],
+  passText:"The US Clean Energy ETF (CLEN) gains a lasting edge; the US Industrials ETF (INDU) pays the tax.",
+  failText:"Emitters keep their cost advantage a while longer.",
+  pass:[{t:"sectorDrift",sector:"Clean Energy",v:2.4,days:35},{t:"sectorDrift",sector:"Industrials",v:-1.8,days:35}],
+  fail:[{t:"sectorDrift",sector:"Industrials",v:0.9,days:14},{t:"sectorDrift",sector:"Clean Energy",v:-0.9,days:14}]},
+ {id:"smallbiz", title:"Small Business Tax Cut", sponsor:"Treasury Bench",
+  summary:"Cuts taxes for small firms to spur hiring and local spending.",
+  sectors:["Consumer","Financials"],
+  passText:"Consumer firms and local lending picks up; growth improves.",
+  failText:"Small firms stay squeezed; sentiment dips.",
+  pass:[{t:"sectorDrift",sector:"Consumer",v:1.6,days:28},{t:"sectorDrift",sector:"Financials",v:1.0,days:21},{t:"macro",key:"growth",v:0.12}],
+  fail:[{t:"sentiment",v:-0.1}]},
+ {id:"privacy", title:"Data Privacy Law", sponsor:"Digital Rights Group",
+  summary:"Strict limits on data collection and targeted advertising, with heavy fines for breaches.",
+  sectors:["Technology","Healthcare"],
+  passText:"Tech business models take a hit; trusted healthcare data firms gain.",
+  failText:"Tech firms dodge regulation and rally in relief.",
+  pass:[{t:"sectorJump",sector:"Technology",v:-4.5},{t:"sectorDrift",sector:"Technology",v:-1.4,days:21},{t:"sectorDrift",sector:"Healthcare",v:0.9,days:21},{t:"sentiment",v:-0.08}],
+  fail:[{t:"sectorDrift",sector:"Technology",v:1.4,days:14}]},
+ {id:"savings", title:"Savings Incentive Scheme", sponsor:"Treasury Bench",
+  summary:"A federal bonus for Treasury bondholders and savers, encouraging households to lend to the US government.",
+  sectors:[],
+  passText:"Every bond you hold pays an immediate 4% bonus, and cash savers get a small grant.",
+  failText:"No bonus this year; bondholders grumble.",
+  pass:[{t:"bondBonus",v:4},{t:"cashPct",v:0.8},{t:"sentiment",v:0.05}],
+  fail:[{t:"sentiment",v:-0.06}]}
+];
+
+/* ============================== state ============================== */
+var S;
+function newGame(){
+  S = {
+    day:1, speed:0, timer:null,
+    cash:10000, influence:5, influenceBought:0,
+    rate:4.5, inflation:3.2, growth:0.25, sentiment:0.2, energy:0.1,
+    rateLag:4.5, tight:0, easy:0, energyLag:0.1, growthLag:0.25, pressure:{}, /* lagged pressure stocks */
+    stocks: STOCK_DEFS.map(function(d){
+      var hist=[d.price], p=d.price;
+      for(var i=0;i<45;i++){ p = p / (1 + rand(-0.018,0.019)); hist.unshift(Math.max(2,p)); }
+      return {id:d.id,ticker:d.ticker,name:d.name,sector:d.sector,price:d.price,vol:d.vol,base:d.base,
+              spread:d.spread,color:d.color,sens:d.sens,shares:0,avgCost:0,history:hist,dayChange:0};
+    }),
+    effects:[],               /* {sector|null=all, pp, until, label} */
+    bonds:[], bondSeq:1,
+    bill:null, billDeck:[], pastBills:[], lastResult:null,
+    news:[], nextEventDay:randInt(3,5), lastEventId:null,
+    selected:"nova", qtyMode:10, bondAmount:1000,
+    lobbyDir:"for", lobbySeats:1,
+    stats:{trades:0,realised:0,bondsMatured:0,bondInterest:0,seatsFlipped:0,billsBackedWon:0,billsVoted:0,commissions:0,spreadCosts:0},
+    prevNW:10000, pfSort:"weight", pendingTrade:null,
+    nwHistory:[10000], peakNW:10000, resetArmed:false
+  };
+  introduceBill(true);
+  addNews("Welcome to the United States: a fresh portfolio",
+    "You start with $10,000 cash and 5 political influence. Trade six industry ETFs (buys at the ask, sells at the bid, plus 0.10% commission) and manage everything from the Portfolio page.  The first bill is already before Congress — check what it would do to your money before the vote, and open the United States dossier on the city map for the country background: red vs blue, demographics and industry hubs.");
+}
+function stockById(id){ return S.stocks.filter(function(s){return s.id===id;})[0]; }
+/* --- bid/ask + commission ---
+   s.price is the MID. Total spread % = base liquidity spread widened by
+   fearful sentiment and by a big latest move (volatility), capped 3.5x. */
+function spreadPct(s){
+  var mult=1 + 1.6*Math.max(0,-S.sentiment-0.2) + 0.25*Math.max(0,Math.abs(s.dayChange)-1.5);
+  return s.spread*Math.min(mult,3.5);
+}
+function bidPrice(s){ return s.price*(1-spreadPct(s)/200); }
+function askPrice(s){ return s.price*(1+spreadPct(s)/200); }
+function commission(value){ return Math.max(0.50, value*0.001); } /* 0.10%, min $0.50 */
+function bondAccrued(b){ return b.principal*b.yieldAnnual/100*(Math.min(S.day,b.maturityDay)-b.startDay)/360; }
+function bondValue(b){ return b.principal+bondAccrued(b); }
+function etfValue(){ var v=0; S.stocks.forEach(function(s){ v+=s.shares*bidPrice(s); }); return v; }
+function bondsValue(){ var v=0; S.bonds.forEach(function(b){ v+=bondValue(b); }); return v; }
+function netWorth(){ return S.cash + etfValue() + bondsValue(); } /* liquidation: ETFs at bid */
+function influencePrice(bought){ return Math.round(250*(1+(bought==null?S.influenceBought:bought)*0.10)/10)*10; }
+function influenceCost(n){
+  var c=0; for(var i=0;i<n;i++) c+=influencePrice(S.influenceBought+i); return c;
+}
+
+/* ============================== price model ============================== */
+function over(v,t){ return Math.max(0,v-t); }
+function under(v,t){ return Math.max(0,t-v); }
+function convexUnits(excess,scale,cap){ var u=excess/scale; return Math.min(u*u,cap||9); }
+function contributions(s){
+  var list=[
+    {label:"Sector momentum", pp:s.base},
+    {label:"Interest rate "+S.rate.toFixed(2)+"%", pp:1.4*s.sens.rate*(S.rate-4)},
+    {label:"Inflation "+S.inflation.toFixed(1)+"%", pp:1.4*s.sens.inflation*(S.inflation-2.5)},
+    {label:"Economic growth", pp:1.4*s.sens.growth*S.growth},
+    {label:"Market sentiment", pp:1.4*s.sens.sentiment*S.sentiment},
+    {label:"Energy prices", pp:1.4*s.sens.energy*S.energy}
+  ];
+  if(S.tight>0.05) list.push({label:"Tight-money pressure (rate above 5%, squared)",
+    pp:(s.sens.rate<0?0.62*s.sens.rate:0.22*s.sens.rate)*S.tight});
+  if(S.easy>0.05) list.push({label:"Cheap-money pressure (rate below 3%, squared)",
+    pp:-0.5*s.sens.rate*S.easy});
+  S.effects.forEach(function(e){
+    if(e.until>=S.day && (e.sector===null || e.sector===s.sector))
+      list.push({label:e.label, pp:e.pp});
+  });
+  return list;
+}
+function pUp(s){
+  var pp=0; contributions(s).forEach(function(c){ pp+=c.pp; });
+  return clamp(0.5+pp/100, 0.30, 0.70);
+}
+
+/* ============================== news / toast ============================== */
+function addNews(head,body){
+  S.news.unshift({day:S.day,head:head,body:body});
+  if(S.news.length>40) S.news.pop();
+}
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove("show"); },6500);
+}
+
+/* ============================== bills ============================== */
+function introduceBill(first){
+  if(!S.billDeck.length){
+    S.billDeck=BILL_DEFS.slice();
+    for(var i=S.billDeck.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var tmp=S.billDeck[i]; S.billDeck[i]=S.billDeck[j]; S.billDeck[j]=tmp; }
+  }
+  var def=S.billDeck.pop();
+  var support=pick([7,8,8,9,9,10,10,11,11,12,12,13]);
+  var duration=randInt(18,28);
+  S.bill={def:def, baseSupport:support, flippedFor:0, flippedAgainst:0, mySide:null,
+          introducedDay:S.day, voteDay:S.day+duration};
+  S.lobbyDir="for"; S.lobbySeats=1;
+  if(!first) addNews("New bill introduced: "+def.title,
+    def.summary+" First whip count: "+support+" for, "+(20-support)+" against. Vote on "+dateLabel(S.bill.voteDay)+".");
+}
+function tally(){
+  var sup=clamp(S.bill.baseSupport + S.bill.flippedFor - S.bill.flippedAgainst,0,20);
+  return {support:sup, against:20-sup};
+}
+function applyEffects(list){
+  var notes=[];
+  list.forEach(function(e){
+    if(e.t==="sectorJump"){
+      S.stocks.forEach(function(s){ if(s.sector===e.sector) s.price=Math.max(1,s.price*(1+e.v/100)); });
+      notes.push(e.sector+" "+pct(e.v,0));
+    } else if(e.t==="sectorDrift"){
+      S.effects.push({sector:e.sector,pp:e.v,until:S.day+e.days,label:"Law: "+S.bill.def.title});
+      notes.push(e.sector+" odds "+(e.v>=0?"+":"")+e.v.toFixed(1)+" pts for "+e.days+" days");
+    } else if(e.t==="allDrift"){
+      S.effects.push({sector:null,pp:e.v,until:S.day+e.days,label:"Law: "+S.bill.def.title});
+      notes.push("all ETFs' odds "+(e.v>=0?"+":"")+e.v.toFixed(1)+" pts for "+e.days+" days");
+    } else if(e.t==="macro"){
+      S[e.key]= e.key==="inflation" ? clamp(S[e.key]+e.v,0,9) : clamp(S[e.key]+e.v,-1,1);
+      notes.push(e.key+" "+(e.v>=0?"+":"")+e.v);
+    } else if(e.t==="rate"){
+      S.rate=clamp(S.rate+e.v,0.5,9);
+      notes.push("policy rate now "+S.rate.toFixed(2)+"%");
+    } else if(e.t==="sentiment"){
+      S.sentiment=clamp(S.sentiment+e.v,-1,1);
+    } else if(e.t==="cashPct"){
+      var amt=S.cash*e.v/100; S.cash+=amt;
+      notes.push((amt>=0?"grant of ":"levy of ")+money(Math.abs(amt))+" on your cash");
+    } else if(e.t==="bondBonus"){
+      var total=0;
+      S.bonds.forEach(function(b){ total+=b.principal*e.v/100; });
+      S.cash+=total;
+      notes.push(total>0 ? "bond bonus of "+money(total)+" paid to you" : "bond bonus paid (you held no bonds)");
+    }
+  });
+  return notes;
+}
+function resolveBill(){
+  var t=tally(), passed=t.support>=11, def=S.bill.def;
+  var notes=applyEffects(passed?def.pass:def.fail);
+  var mine=S.bill.mySide;
+  var backedWon = mine && ((mine==="for")===passed);
+  S.stats.billsVoted++;
+  if(backedWon){ S.stats.billsBackedWon++; S.influence+=2; }
+  var result={
+    title:def.title, passed:passed, support:t.support, against:t.against,
+    mySide:mine, backedWon:!!backedWon, notes:notes, day:S.day
+  };
+  S.lastResult=result;
+  S.pastBills.unshift(result);
+  if(S.pastBills.length>5) S.pastBills.pop();
+  addNews((passed?"PASSED":"FAILED")+": "+def.title+" ("+t.support+"–"+t.against+")",
+    (passed?def.passText:def.failText)+(notes.length?" Effects: "+notes.join("; ")+".":"")+
+    (backedWon?" Your side won — you gain 2 influence as your reputation grows.":""));
+  toast((passed?"✓ Law passed: ":"✗ Bill failed: ")+def.title+" — "+t.support+" to "+t.against+
+        (backedWon?". Your lobbying paid off (+2 influence).": mine?". Your side lost this one.":"."));
+  introduceBill(false);
+}
+
+/* ============================== events ============================== */
+function sectorDrift(sector,pp,days,label){ S.effects.push({sector:sector,pp:pp,until:S.day+days,label:label}); }
+function jumpStock(s,v){ s.price=Math.max(1,s.price*(1+v/100)); }
+var EVENTS=[
+ {id:"earn+", make:function(){ var s=pick(S.stocks); var v=rand(2,4.5); jumpStock(s,v);
+   return {head:s.sector+" earnings season beats expectations",body:s.ticker+" ("+s.name+") rises "+pct(v)+" as most of its holdings report stronger profits. Diversification mutes any one company — the sector is the story."}; } },
+ {id:"earn-", make:function(){ var s=pick(S.stocks); var v=-rand(2,4.5); jumpStock(s,v);
+   return {head:s.sector+" earnings season disappoints",body:s.ticker+" ("+s.name+") falls "+pct(v)+" on a soft quarter across the sector."}; } },
+ {id:"consumer+", make:function(){ S.growth=clamp(S.growth+0.15,-1,1); S.sentiment=clamp(S.sentiment+0.12,-1,1);
+   sectorDrift("Consumer",1.6,10,"Strong consumer spending");
+   return {head:"Consumer spending surges",body:"Retail sales beat forecasts. Growth and sentiment lift the Consumer ETF — though if growth runs hot for long, it will feed inflation and invite higher rates."}; } },
+ {id:"consumer-", make:function(){ S.growth=clamp(S.growth-0.15,-1,1); S.sentiment=clamp(S.sentiment-0.12,-1,1);
+   sectorDrift("Consumer",-1.6,10,"Weak consumer spending");
+   return {head:"Shoppers pull back",body:"Retail sales disappoint. The Consumer ETF faces a headwind while growth worries build."}; } },
+ {id:"energy+", make:function(){ S.energy=clamp(S.energy+0.35,-1,1); S.inflation=clamp(S.inflation+0.15,0,9);
+   return {head:"Energy prices spike",body:"Supply fears push energy prices up. CLEN (Clean Energy) benefits; fuel-hungry industry and consumers feel the squeeze. Watch the chain: pricier energy feeds inflation and drags growth, which can provoke the Federal Reserve."}; } },
+ {id:"energy-", make:function(){ S.energy=clamp(S.energy-0.35,-1,1); S.inflation=clamp(S.inflation-0.1,0,9);
+   return {head:"Energy prices slide",body:"Cheaper energy eases costs for industry and households, but takes shine off renewables."}; } },
+ {id:"infl+", make:function(){ S.inflation=clamp(S.inflation+0.3,0,9); S.sentiment=clamp(S.sentiment-0.15,-1,1);
+   return {head:"Inflation comes in hot",body:"Prices rose faster than expected ("+S.inflation.toFixed(1)+"% now). Hot inflation makes a rate hike at the next 30-day meeting more likely — and higher rates would then cool growth. Most ETFs' odds fall already."}; } },
+ {id:"infl-", make:function(){ S.inflation=clamp(S.inflation-0.3,0,9); S.sentiment=clamp(S.sentiment+0.15,-1,1);
+   return {head:"Inflation cools",body:"Price pressures ease to "+S.inflation.toFixed(1)+"%. Hopes of rate cuts lift the market's mood."}; } },
+ {id:"tech+", make:function(){ var s=stockById("nova"); jumpStock(s,rand(2,4)); sectorDrift("Technology",1.8,12,"Tech breakthrough");
+   return {head:"Chip breakthrough lifts the Technology ETF",body:"A new chip architecture wows analysts. The Technology ETF (TECH) carries extra momentum for now."}; } },
+ {id:"tech-", make:function(){ var s=stockById("nova"); jumpStock(s,-rand(2,4)); sectorDrift("Technology",-1.8,12,"Chip shortage");
+   return {head:"Chip supply crunch",body:"Factory delays hit chipmakers across the Technology ETF (TECH)."}; } },
+ {id:"bank-", make:function(){ var s=stockById("bank"); jumpStock(s,-rand(2,4)); S.sentiment=clamp(S.sentiment-0.2,-1,1);
+   return {head:"Banking jitters",body:"Bad-loan worries across big banks drag the Financials ETF (FIN) and unsettle market sentiment — spreads widen while fear lasts."}; } },
+ {id:"health+", make:function(){ var s=stockById("medi"); jumpStock(s,rand(2.5,4.5)); sectorDrift("Healthcare",1.5,12,"Trial success");
+   return {head:"Drug-trial successes lift the Healthcare ETF",body:"Positive trial results at several holdings send the Healthcare ETF (HLTH) higher."}; } },
+ {id:"rally", make:function(){ S.sentiment=clamp(S.sentiment+0.3,-1,1);
+   return {head:"Risk-on rally",body:"Investors pile into ETFs. Sentiment lifts every ETF's odds, tech most of all."}; } },
+ {id:"selloff", make:function(){ S.sentiment=clamp(S.sentiment-0.3,-1,1);
+   return {head:"Market sell-off",body:"Nerves spread and investors head for safety. Sentiment drags odds down across the board and, if it persists, chills growth too — bonds look better by comparison."}; } },
+ {id:"factory", make:function(){ var up=Math.random()<0.55; S.growth=clamp(S.growth+(up?0.12:-0.12),-1,1);
+   sectorDrift("Industrials",up?1.6:-1.6,10,up?"Strong factory orders":"Weak factory orders");
+   return up?{head:"Factory orders jump",body:"Manufacturers report full order books. The Industrials ETF and growth expectations rise."}
+            :{head:"Factory orders slump",body:"Manufacturers report thinning order books. The Industrials ETF faces a headwind."}; } }
+];
+function fireEvent(){
+  var pool=EVENTS.filter(function(e){ return e.id!==S.lastEventId; });
+  var ev=pick(pool); S.lastEventId=ev.id;
+  var out=ev.make();
+  addNews(out.head,out.body);
+}
+function cbOdds(){
+  var overheat=convexUnits(over(S.growthLag,0.35),0.3,6);
+  var hike=clamp(0.10 + 0.45*Math.pow(over(S.inflation,3),2) + 0.08*overheat, 0, 0.97);
+  var cut =clamp(0.08 + 0.55*convexUnits(under(S.growth,0),0.4,4) + 0.30*Math.pow(under(S.inflation,2),2), 0, 0.95);
+  if(S.inflation>=3) cut=0;
+  if(S.inflation<2.6 && S.growth<0.35) hike=Math.min(hike,0.1);
+  return {hike:hike,cut:cut};
+}
+function centralBank(){
+  var odds=cbOdds(), move=0, why="";
+  var roll=Math.random();
+  if(roll<odds.hike){
+    move=S.inflation>4.8?0.5:0.25;
+    why="Inflation at "+S.inflation.toFixed(1)+"%"+(S.growth>0.35?" with growth running hot":"")+
+        " made a hike likely (markets priced ~"+Math.round(odds.hike*100)+"% — the odds grow with the square of inflation above 3%).";
+  } else if(roll<odds.hike+odds.cut){
+    move=-0.25;
+    why="Weak growth ("+wordFor(S.growth,"contracting","steady","booming").toLowerCase()+") and contained inflation ("+S.inflation.toFixed(1)+
+        "%) made a cut likely (markets priced ~"+Math.round(odds.cut*100)+"%).";
+  } else {
+    why="Inflation ("+S.inflation.toFixed(1)+"%) and growth are inside their neutral zones — hike odds were only ~"+
+        Math.round(odds.hike*100)+"%, cut odds ~"+Math.round(odds.cut*100)+"%.";
+  }
+  if(move!==0){
+    S.rate=clamp(S.rate+move,0.5,9);
+    S.sentiment=clamp(S.sentiment+(move>0?-0.12:0.14),-1,1);
+    addNews(move>0?"Federal Reserve raises interest rates":"Federal Reserve cuts interest rates",
+      why+" The policy rate is now "+S.rate.toFixed(2)+"%. "+
+      (move>0?"Higher rates drag on most ETFs today — especially TECH and CLEN — but help the Financials ETF (FIN) and make new bonds pay more. Remember the threshold: at or below 5% tight money barely bites, but every point above 5% pushes growth, inflation and sentiment down with squared force, building day by day."
+             :"Cheaper money lifts most ETFs today, especially TECH and CLEN, but new bonds will pay less. Below 3% the boost grows with the square of the gap — powerful for growth and sentiment, but bubble and inflation risk build with it."));
+    toast((move>0?"▲ Interest rates raised to ":"▼ Interest rates cut to ")+S.rate.toFixed(2)+"%");
+  } else {
+    addNews("Federal Reserve holds rates at "+S.rate.toFixed(2)+"%",why+" No change this meeting — the next one is in 30 days.");
+  }
+}
+
+/* ============================== time ============================== */
+function advanceDay(){
+  S.prevNW=netWorth();
+  S.day++;
+  /* --- causal macro model: thresholds + convex pressure, with lags ---
+     Each force has a NEUTRAL ZONE where it exerts ~no pressure on the others.
+     Beyond the threshold, pressure grows with the SQUARE of the excess
+     (rate 6% = 1 unit, 7% = 4, 8% = 9, capped), and accumulates as a
+     lagged pressure stock that builds while the force stays extreme and
+     decays when it returns to neutral. Targets are bounded, so the
+     system cycles but cannot spiral. */
+  S.rateLag += (S.rate-S.rateLag)*0.05;                  /* ~20-day transmission lag */
+  S.energyLag += (S.energy-S.energyLag)*0.08;
+  S.growthLag += (S.growth-S.growthLag)*0.05;
+  /* rate pressure stocks: neutral zone 3%-5% */
+  S.tight += (convexUnits(over(S.rateLag,5),1,9)-S.tight)*0.06;
+  S.easy  += (convexUnits(under(S.rateLag,3),1,9)-S.easy)*0.06;
+  /* energy / growth / inflation pressures from lagged values */
+  var hotEnergy  = convexUnits(over(S.energyLag,0.3),0.35,6);    /* energy .65=1u, 1.0=4u */
+  var cheapEnergy= convexUnits(under(S.energyLag,-0.3),0.35,6);
+  var overheat   = convexUnits(over(S.growthLag,0.35),0.3,6);    /* growth .65=1u, .95=4u */
+  var recession  = convexUnits(under(S.growthLag,0),0.3,6);       /* growth -.3=1u, -.6=4u */
+  var hotInfl    = convexUnits(over(S.inflation,3.2),1,6);       /* infl 4.2=1u, 5.2=4u */
+  S.pressure={tight:S.tight,easy:S.easy,hotEnergy:hotEnergy,cheapEnergy:cheapEnergy,
+              overheat:overheat,recession:recession,hotInfl:hotInfl};
+  /* growth: only tight money / hot energy drag it; only cheap money lifts it */
+  var growthTarget=clamp(0.05 - 0.09*S.tight + 0.07*S.easy
+                         - 0.07*hotEnergy + 0.04*cheapEnergy + 0.08*S.sentiment, -0.85, 0.85);
+  S.growth=clamp(S.growth+(growthTarget-S.growth)*0.03+rand(-0.02,0.02),-1,1);
+  /* inflation: fed convexly by overheating, hot energy, cheap money;
+     cooled convexly by tight money and recession */
+  var inflTarget=clamp(2.6 - 0.28*S.tight + 0.22*S.easy
+                       + 0.45*overheat - 0.20*recession
+                       + 0.38*hotEnergy - 0.15*cheapEnergy, 0.4, 7.5);
+  S.inflation=clamp(S.inflation+(inflTarget-S.inflation)*0.025+rand(-0.03,0.03),0,9);
+  /* sentiment: 5% rate = no drag, 6% = 1u, 7% = 4u, 8% = 9u (capped);
+     recession and hot inflation hit disproportionately */
+  var sentTarget=clamp(-0.07*S.tight + 0.06*S.easy
+                       + 0.14*overheat - 0.18*recession
+                       - 0.06*hotInfl - 0.04*hotEnergy, -0.9, 0.9);
+  S.sentiment=clamp(S.sentiment+(sentTarget-S.sentiment)*0.05+rand(-0.03,0.03),-1,1);
+  /* energy: mean-reverts, shocked by news events */
+  S.energy=clamp(S.energy+(0-S.energy)*0.015+rand(-0.035,0.035),-1,1);
+  S.effects=S.effects.filter(function(e){ return e.until>=S.day; });
+
+  if(S.day%30===0) centralBank();
+  if(S.day>=S.nextEventDay){ fireEvent(); S.nextEventDay=S.day+randInt(3,6); }
+
+  /* parliament */
+  if(S.day>=S.bill.voteDay){
+    resolveBill();
+  } else if(Math.random()<0.07){
+    var dir=Math.random()<0.5?1:-1;
+    var lo=S.bill.flippedAgainst, hi=20-S.bill.flippedFor;
+    var next=clamp(S.bill.baseSupport+dir,lo,hi);
+    if(next!==S.bill.baseSupport){
+      S.bill.baseSupport=next;
+      var t=tally();
+      addNews("Whip count shifts on "+S.bill.def.title,
+        "Debate moves a seat. The count is now "+t.support+" for, "+t.against+" against, with the vote on "+dateLabel(S.bill.voteDay)+".");
+    }
+  }
+
+  /* ETFs move: weighted coin flip using each ETF's pUp (mid price) */
+  S.stocks.forEach(function(s){
+    var p=pUp(s);
+    var mag=s.vol*(0.35+Math.random()*1.3)/100;
+    var ret=(Math.random()<p?mag:-mag);
+    var old=s.price;
+    s.price=Math.max(1,s.price*(1+ret));
+    s.dayChange=(s.price/old-1)*100;
+    s.history.push(s.price);
+    if(s.history.length>140) s.history.shift();
+  });
+
+  /* bonds mature */
+  var matured=S.bonds.filter(function(b){ return S.day>=b.maturityDay; });
+  if(matured.length){
+    S.bonds=S.bonds.filter(function(b){ return S.day<b.maturityDay; });
+    matured.forEach(function(b){
+      var interest=b.principal*b.yieldAnnual/100*(b.term/360);
+      S.cash+=b.principal+interest;
+      S.stats.bondsMatured++; S.stats.bondInterest+=interest;
+      addNews("Bond matured: "+money(b.principal+interest)+" paid out",
+        "Your "+b.term+"-day bond returned its "+money(b.principal)+" principal plus "+money(interest)+" interest at "+b.yieldAnnual.toFixed(2)+"% a year.");
+      toast("Bond matured — "+money(b.principal+interest)+" back in cash (+"+money(interest)+" interest).");
+    });
+  }
+
+  var nw=netWorth();
+  S.nwHistory.push(nw); if(S.nwHistory.length>140) S.nwHistory.shift();
+  if(nw>S.peakNW){
+    var milestones=[15000,20000,30000,50000,75000,100000];
+    for(var i=0;i<milestones.length;i++){
+      if(S.peakNW<milestones[i] && nw>=milestones[i])
+        toast("Milestone: net worth passed "+money(milestones[i])+"!");
+    }
+    S.peakNW=nw;
+  }
+  render();
+}
+function setSpeed(speed){
+  S.speed=speed;
+  if(S.timer){ clearInterval(S.timer); S.timer=null; }
+  if(speed>0){
+    var ms = speed===1?1200 : speed===3?420 : 160;
+    S.timer=setInterval(advanceDay,ms);
+  }
+  renderSpeed();
+}
+function renderSpeed(){
+  $("btnPause").setAttribute("aria-pressed", S.speed===0?"true":"false");
+  $("btnPlay1").setAttribute("aria-pressed", S.speed===1?"true":"false");
+  $("btnPlay3").setAttribute("aria-pressed", S.speed===3?"true":"false");
+  $("btnPlay8").setAttribute("aria-pressed", S.speed===8?"true":"false");
+  $("pausedNote").style.display = S.speed===0 ? "" : "none";
+}
+
+/* ============================== actions ============================== */
+function maxBuyQty(s){
+  var ask=askPrice(s), q=Math.floor(S.cash/(ask*1.001));
+  while(q>0 && q*ask+commission(q*ask)>S.cash) q--;
+  while((q+1)*ask+commission((q+1)*ask)<=S.cash) q++;
+  return q;
+}
+function tradeQty(s,side){
+  if(S.qtyMode==="max") return side==="buy" ? maxBuyQty(s) : s.shares;
+  return S.qtyMode;
+}
+/* Trade ticket: shown BEFORE confirming, with full cost breakdown.
+   Buys execute at ask, sells at bid; commission 0.10% (min $0.50). */
+function openTrade(id,side,all){
+  var s=stockById(id);
+  var q=all ? s.shares : Math.max(1,tradeQty(s,side));
+  if(side==="sell") q=Math.min(q,s.shares);
+  S.pendingTrade={id:id,side:side,qty:q};
+  S.selected=id;
+  render();
+}
+function closeTrade(){ S.pendingTrade=null; render(); }
+function tradeQuote(){
+  var pt=S.pendingTrade; if(!pt) return null;
+  var s=stockById(pt.id), q=pt.qty;
+  var mid=s.price, bid=bidPrice(s), ask=askPrice(s);
+  var exec=pt.side==="buy"?ask:bid;
+  var value=q*exec, comm=q>0?commission(value):0;
+  var spreadCost=q*Math.abs(exec-mid);
+  var total=pt.side==="buy"?value+comm:value-comm;
+  return {s:s,q:q,mid:mid,bid:bid,ask:ask,exec:exec,value:value,comm:comm,
+          spreadCost:spreadCost,total:total,spread:spreadPct(s)};
+}
+function confirmTrade(){
+  var pt=S.pendingTrade, qt=tradeQuote(); if(!pt||!qt) return;
+  var s=qt.s, q=qt.q;
+  if(q<=0) return;
+  if(pt.side==="buy"){
+    if(qt.total>S.cash){ toast("Not enough cash: this trade needs "+money(qt.total)+" including commission — you have "+money(S.cash)+"."); return; }
+    s.avgCost=(s.avgCost*s.shares+qt.total)/(s.shares+q); /* avg cost incl. spread+commission */
+    s.shares+=q; S.cash-=qt.total;
+    toast("Bought "+q+" "+s.ticker+" @ ask "+money(qt.ask)+" · commission "+money(qt.comm)+" · total "+money(qt.total)+".");
+  } else {
+    if(q>s.shares) return;
+    S.stats.realised+=qt.total-q*s.avgCost;
+    s.shares-=q; if(s.shares===0) s.avgCost=0;
+    S.cash+=qt.total;
+    toast("Sold "+q+" "+s.ticker+" @ bid "+money(qt.bid)+" · commission "+money(qt.comm)+" · received "+money(qt.total)+".");
+  }
+  S.stats.trades++; S.stats.commissions+=qt.comm; S.stats.spreadCosts+=qt.spreadCost;
+  S.pendingTrade=null;
+  render();
+}
+function renderTradeTicket(){
+  var ov=$("tradeOverlay");
+  if(!S.pendingTrade){ ov.hidden=true; return; }
+  var qt=tradeQuote(), pt=S.pendingTrade, s=qt.s, buy=pt.side==="buy";
+  var afford = buy ? qt.total<=S.cash : qt.q<=s.shares && qt.q>0;
+  var breakEven="";
+  if(buy && qt.q>0){
+    var costUnit=qt.total/qt.q;
+    var needMid=costUnit/(1-qt.spread/200);
+    breakEven="+"+((needMid/qt.mid-1)*100).toFixed(2)+"% mid rise (bid then covers your "+money(costUnit)+"/unit all-in cost)";
+  } else if(!buy && qt.q>0 && s.avgCost>0){
+    var pl=qt.total-qt.q*s.avgCost;
+    breakEven=(pl>=0?"+":"")+money(pl)+" vs avg cost "+money(s.avgCost)+"/unit";
+  }
+  ov.hidden=false;
+  $("tradeCard").innerHTML=
+    '<h2 id="tradeTitle">'+(buy?"Buy":"Sell")+' <em>'+s.ticker+'</em></h2>'+
+    '<p style="color:var(--muted);line-height:1.55;margin:8px 0 0">'+esc(s.name)+' · '+esc(s.sector)+
+      ' · you hold <b style="color:var(--ink)">'+s.shares+' units</b>'+(s.shares?' @ avg '+money(s.avgCost):'')+
+      ' · cash <b style="color:var(--ink)">'+money(S.cash)+'</b></p>'+
+    '<div class="bidask" style="margin-top:13px">'+
+      '<div class="bid"><div class="k">Bid · you sell</div><div class="v">'+money(qt.bid)+'</div></div>'+
+      '<div><div class="k">Mid</div><div class="v">'+money(qt.mid)+'</div></div>'+
+      '<div class="ask"><div class="k">Ask · you buy</div><div class="v">'+money(qt.ask)+'</div></div></div>'+
+    '<p class="spread-note" style="margin-top:7px">Spread <b>'+qt.spread.toFixed(2)+'%</b> (base '+s.spread.toFixed(2)+'%'+
+      (qt.spread>s.spread*1.05?' — widened by fear/volatility':' — calm market')+')</p>'+
+    '<div class="ticket-qty"><span style="font-weight:900">Units</span>'+
+      '<button type="button" class="step" data-action="tqty-" data-focus="tqty-minus" aria-label="One fewer unit">−</button>'+
+      '<span class="n">'+qt.q+'</span>'+
+      '<button type="button" class="step" data-action="tqty+" data-focus="tqty-plus" aria-label="One more unit">+</button>'+
+      [1,10,50].map(function(n){ return '<button type="button" class="ticket-preset" data-action="tqty" data-q="'+n+'" data-focus="tqty-'+n+'">'+n+'</button>'; }).join("")+
+      '<button type="button" class="ticket-preset" data-action="tqty" data-q="max" data-focus="tqty-max">'+(buy?"Max":"All")+'</button></div>'+
+    '<div class="ticket-rows">'+
+      '<div><span>Execution price ('+(buy?"ask":"bid")+')</span><span>'+money(qt.exec)+' × '+qt.q+'</span></div>'+
+      '<div><span>Trade value</span><span>'+money(qt.value)+'</span></div>'+
+      '<div><span>Spread cost vs mid</span><span>'+money(qt.spreadCost)+' ('+(qt.spread/2).toFixed(2)+'% of mid)</span></div>'+
+      '<div><span>Commission 0.10% (min $0.50)</span><span>'+(buy?"+":"−")+' '+money(qt.comm)+'</span></div>'+
+      '<div class="total"><span>'+(buy?"Total cash needed":"Net proceeds")+'</span><span>'+money(qt.total)+'</span></div>'+
+      (breakEven?'<div><span>Break-even</span><span>'+breakEven+'</span></div>':"")+
+    '</div>'+
+    (afford?"":'<p class="ticket-warn">'+(buy?"Not enough cash for this size — reduce units or sell something first.":"You do not hold that many units.")+'</p>')+
+    '<div class="overlay-actions">'+
+      '<button type="button" class="reset" data-action="tcancel" data-focus="tcancel" style="border-color:var(--line);color:var(--muted);background:none">Cancel</button>'+
+      '<button type="button" class="close-btn" data-action="tconfirm" data-focus="tconfirm" '+(afford?"":"disabled")+'>Confirm '+(buy?"buy":"sell")+' · '+money(qt.total)+'</button>'+
+    '</div>';
+}
+var BOND_TERMS=[{term:30,spread:0.2},{term:90,spread:0.6},{term:180,spread:1.0}];
+function bondYield(term){
+  var t=BOND_TERMS.filter(function(x){return x.term===term;})[0];
+  return Math.max(0.4,S.rate+t.spread);
+}
+function buyBond(term){
+  var amt=S.bondAmount;
+  if(amt>S.cash){ toast("Not enough cash for a "+money(amt)+" bond — you have "+money(S.cash)+"."); return; }
+  S.cash-=amt;
+  var y=bondYield(term);
+  S.bonds.push({id:S.bondSeq++,principal:amt,term:term,yieldAnnual:y,startDay:S.day,maturityDay:S.day+term});
+  addNews("Bond bought: "+money(amt)+" for "+term+" days",
+    "Locked in at "+y.toFixed(2)+"% a year. It pays back "+money(amt+amt*y/100*(term/360))+" on "+dateLabel(S.day+term)+".");
+  render();
+}
+function sellBond(id){
+  var b=S.bonds.filter(function(x){return x.id===id;})[0];
+  if(!b) return;
+  var held=S.day-b.startDay;
+  var accrued=b.principal*b.yieldAnnual/100*(held/360);
+  var payout=(b.principal+accrued)*0.98;
+  S.cash+=payout;
+  S.bonds=S.bonds.filter(function(x){return x.id!==id;});
+  toast("Bond sold early for "+money(payout)+" (2% early-exit penalty applied).");
+  render();
+}
+function buyInfluence(n){
+  var cost=influenceCost(n);
+  if(cost>S.cash){ toast("Buying "+n+" influence costs "+money(cost)+" — you have "+money(S.cash)+"."); return; }
+  S.cash-=cost; S.influence+=n; S.influenceBought+=n;
+  toast("+"+n+" political influence. You now hold "+S.influence+".");
+  render();
+}
+function maxFlippable(dir){
+  var t=tally();
+  return dir==="for" ? t.against : t.support;
+}
+function flipCost(dir,n){
+  var already = dir==="for" ? S.bill.flippedFor : S.bill.flippedAgainst;
+  return (already+n)*(already+n) - already*already;
+}
+function confirmLobby(){
+  var dir=S.lobbyDir, n=S.lobbySeats;
+  if(S.bill.mySide && S.bill.mySide!==dir){ toast("You've already taken the other side on this bill."); return; }
+  if(n<1 || n>maxFlippable(dir)) return;
+  var cost=flipCost(dir,n);
+  if(cost>S.influence){ toast("Flipping "+n+" seat"+(n>1?"s":"")+" costs "+cost+" influence — you hold "+S.influence+". Buy more in the Treasury."); return; }
+  S.influence-=cost;
+  if(dir==="for") S.bill.flippedFor+=n; else S.bill.flippedAgainst+=n;
+  S.bill.mySide=dir;
+  S.stats.seatsFlipped+=n;
+  var t=tally();
+  addNews("You flip "+n+" seat"+(n>1?"s":"")+" "+(dir==="for"?"for":"against")+" "+S.bill.def.title,
+    "It cost "+cost+" influence. The count is now "+t.support+" for, "+t.against+" against. Vote on "+dateLabel(S.bill.voteDay)+".");
+  S.lobbySeats=1;
+  render();
+}
+
+/* ============================== rendering ============================== */
+
+/* ============================== game shell ============================== */
+var currentScreen="city", lastTickerKey="";
+function showScreen(name){
+  currentScreen=name;
+  ["city","market","portfolio","parliament","treasury","news","country"].forEach(function(n){
+    var el=$("screen-"+n);
+    if(el){ el.hidden = n!==name; if(n===name){ el.classList.remove("callout"); void el.offsetWidth; el.classList.add("callout"); } }
+  });
+  document.querySelectorAll("[data-goto]").forEach(function(b){
+    if(b.classList.contains("dock-btn")) b.setAttribute("aria-pressed", b.dataset.goto===name ? "true":"false");
+  });
+  if(typeof S!=="undefined" && S) renderHint();
+}
+function openHelp(){ $("helpOverlay").hidden=false; }
+function closeHelp(){ $("helpOverlay").hidden=true; }
+function sectorIcon(sector){
+  var p={
+   "Technology":'<rect x="7" y="7" width="10" height="10" rx="2"/><rect x="10.5" y="10.5" width="3" height="3"/><path d="M9 7V3M15 7V3M9 21v-4M15 21v-4M7 9H3M7 15H3M21 9h-4M21 15h-4"/>',
+   "Clean Energy":'<path d="M12 21c0-6 1-10 5-14-6 0-11 3-12 9-1 4 2 6 4 6"/><path d="M12 21c-1-4 0-8 3-11"/>',
+   "Healthcare":'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+   "Financials":'<path d="M3 9l9-6 9 6M4 9v10M9.3 9v10M14.7 9v10M20 9v10M2 21h20M2 19h20"/>',
+   "Consumer":'<circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-18 12 12)"/>',
+   "Industrials":'<path d="M4 21V10l6 4v-4l6 4V6h4v15z"/><path d="M2 21h20"/>'
+  }[sector]||'<circle cx="12" cy="12" r="8"/>';
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+}
+function sparkSVG(s){
+  var hist=s.history.slice(-36);
+  var min=Math.min.apply(null,hist), max=Math.max.apply(null,hist);
+  if(max-min<0.01){ max+=0.5; min-=0.5; }
+  var pts=hist.map(function(v,i){
+    return (2+96*i/(hist.length-1)).toFixed(1)+","+(26-22*(v-min)/(max-min)).toFixed(1);
+  }).join(" ");
+  var col=s.dayChange>=0?"var(--up)":"var(--down)";
+  return '<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/></svg>';
+}
+function renderTicker(){
+  var key=S.day+"|"+S.stocks.map(function(s){return s.price.toFixed(2);}).join(",");
+  if(key===lastTickerKey) return;
+  lastTickerKey=key;
+  var items=S.stocks.map(function(s){
+    var cls=s.dayChange>0?"up":s.dayChange<0?"down":"flat";
+    var arrow=s.dayChange>0?"▲":s.dayChange<0?"▼":"◆";
+    return '<span class="tick"><b>'+s.ticker+'</b> '+money(s.price)+' <span class="'+cls+'">'+arrow+" "+pct(s.dayChange)+"</span></span>";
+  }).join('<span class="tick-sep">◆</span>');
+  items+='<span class="tick-sep">◆</span><span class="tick"><b>RATE</b> '+S.rate.toFixed(2)+'%</span>'+
+    '<span class="tick-sep">◆</span><span class="tick"><b>INFLATION</b> '+S.inflation.toFixed(1)+'%</span>'+
+    '<span class="tick-sep">◆</span><span class="tick"><b>BILL</b> '+esc(S.bill.def.title)+" · "+tally().support+"–"+tally().against+"</span>"+
+    '<span class="tick-sep">◆</span>';
+  $("tickerTrack").innerHTML='<div class="ticker-set">'+items+'</div><div class="ticker-set" aria-hidden="true">'+items+"</div>";
+}
+function renderCity(){
+  var t=tally(), daysLeft=S.bill.voteDay-S.day;
+  var avg=S.stocks.reduce(function(a,s){return a+s.dayChange;},0)/S.stocks.length;
+  var best=S.stocks.slice().sort(function(a,b){return b.dayChange-a.dayChange;})[0];
+  $("cityMarketStat").innerHTML='Market <span class="'+(avg>=0?"up":"down")+'">'+pct(avg)+'</span> today · '+best.ticker+" leads";
+  $("cityParlStat").innerHTML=esc(S.bill.def.title)+"<br><b>"+t.support+" for · "+t.against+" against</b> — vote in "+daysLeft+" day"+(daysLeft===1?"":"s");
+  $("cityTreasuryStat").innerHTML="Bonds pay up to "+bondYield(180).toFixed(2)+"% · influence "+money(influencePrice())+" ◆";
+  $("cityNewsStat").innerHTML="Sentiment "+wordFor(S.sentiment,"fearful","calm","euphoric").toLowerCase()+" · rate "+S.rate.toFixed(2)+"%";
+  var n0=S.news[0];
+  $("cityHeadline").innerHTML=n0?'<span class="head-when">'+dateLabel(n0.day)+'</span> <b>'+esc(n0.head)+"</b>":"";
+  var badge=$("parlBadge");
+  badge.textContent=daysLeft+"d";
+  badge.classList.toggle("urgent", daysLeft<=3);
+  /* net-worth sparkline */
+  var hist=S.nwHistory.slice(-60);
+  var min=Math.min.apply(null,hist.concat([9500])), max=Math.max.apply(null,hist.concat([10500]));
+  var pts=hist.map(function(v,i){
+    return (4+212*i/Math.max(1,hist.length-1)).toFixed(1)+","+(44-38*(v-min)/(max-min)).toFixed(1);
+  }).join(" ");
+  $("nwSpark").innerHTML='<polyline points="'+pts+'" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linejoin="round"/>'+
+    '<circle cx="'+(4+212)+'" cy="'+(44-38*(hist[hist.length-1]-min)/(max-min)).toFixed(1)+'" r="3.5" fill="var(--gold)"/>';
+  $("nwSparkVal").textContent=money(netWorth());
+}
+function renderHint(){
+  var t=tally(), daysLeft=S.bill.voteDay-S.day, msg="";
+  if(daysLeft<=3 && !S.bill.mySide)
+    msg="⚠ Vote in "+daysLeft+" day"+(daysLeft===1?"":"s")+": "+S.bill.def.title+" stands "+t.support+"–"+t.against+". Open Congress if you want to swing it.";
+  else if(currentScreen==="city")
+    msg=S.speed===0?"Paused. Market to trade ETFs, Portfolio to manage holdings, Congress to lobby, Treasury for bonds & influence, or the United States dossier for background.":"Time is flowing. Enter a building, or pause with Space to think.";
+  else if(currentScreen==="market")
+    msg="Buys at the ask, sells at the bid, +0.10% commission. Tap an ETF tile to inspect it; the ticket shows every cost before you confirm.";
+  else if(currentScreen==="portfolio")
+    msg="Valued at bid — what selling now would actually fetch. Quick actions open the trade ticket with full costs; watch total commissions + spread paid.";
+  else if(currentScreen==="parliament")
+    msg="11 of 20 seats pass the bill (10–10 fails). Flipping costs 1 ◆ / 4 ◆ / 9 ◆ / 16 ◆ for 1–4 seats — check your exposure before you spend.";
+  else if(currentScreen==="treasury")
+    msg="Bond yields follow the policy rate ("+S.rate.toFixed(2)+"%). Influence gets pricier the more you buy — early ◆ is cheap ◆.";
+  else if(currentScreen==="country")
+    msg="The real United States behind the game: red vs blue baseline, demographics, industry hubs for your 6 ETFs, and what each party typically backs. Tap a hub card to jump to that ETF.";
+  else if(currentScreen==="news")
+    msg="Green zone = no pressure. Beyond a threshold, pressure squares: a 7% rate pushes 4× harder than 6%, and 5% barely pushes at all. Watch the pressure meters.";
+  $("hintBar").textContent=msg;
+}
+
+function renderStats(){
+  var nw=netWorth();
+  var stockVal=etfValue(), bondVal=bondsValue();
+  $("dateLabel").textContent=dateLabel(S.day);
+  $("dayLabel").textContent="Day "+S.day+" · next rate meeting "+dateLabel(Math.ceil((S.day+1)/30)*30);
+  $("statsBar").innerHTML=
+    '<div class="stat"><div class="k">Cash</div><div class="v">'+money(S.cash)+'</div></div>'+
+    '<div class="stat"><div class="k">ETFs (bid)</div><div class="v">'+money(stockVal)+'</div></div>'+
+    '<div class="stat"><div class="k">Bonds</div><div class="v">'+money(bondVal)+'</div></div>'+
+    '<div class="stat"><div class="k">Net worth</div><div class="v">'+money(nw)+'</div></div>'+
+    '<div class="stat gold"><div class="k">Influence</div><div class="v">◆ '+S.influence+'</div></div>';
+  var rank = nw>=50000 ? (S.stats.billsBackedWon>=2?"Tycoon & Kingmaker":"Tycoon")
+    : nw>=30000 ? "Market Maker" : nw>=20000 ? "Portfolio Builder"
+    : nw>=14000 ? "Market Player" : "Retail Investor";
+  $("rankLabel").textContent=rank;
+  $("careerLine").textContent="Career so far: "+S.stats.trades+" trades · commissions "+money(S.stats.commissions)+" + spread costs "+money(S.stats.spreadCosts)+" paid · realised profit "+money(S.stats.realised)+
+    " · "+S.stats.bondsMatured+" bonds matured ("+money(S.stats.bondInterest)+" interest) · "+
+    S.stats.seatsFlipped+" seats flipped · "+S.stats.billsBackedWon+" of "+S.stats.billsVoted+" votes backed successfully.";
+}
+function renderObjectives(){
+  var nw=netWorth();
+  var objs=[
+    {label:"Make your first trade", done:S.stats.trades>0},
+    {label:"Reach $15,000 net worth", done:S.peakNW>=15000},
+    {label:"Hold a bond to maturity", done:S.stats.bondsMatured>0},
+    {label:"Flip a congressional seat", done:S.stats.seatsFlipped>0},
+    {label:"Back a winning vote", done:S.stats.billsBackedWon>0},
+    {label:"Reach $30,000 net worth", done:S.peakNW>=30000},
+    {label:"Buy 10 influence in total", done:S.influenceBought>=10}
+  ];
+  $("objectives").innerHTML=objs.map(function(o){
+    return '<li class="'+(o.done?"done":"")+'"><span class="tick">'+(o.done?"✓":"○")+"</span>"+esc(o.label)+"</li>";
+  }).join("");
+}
+function chartSVG(s){
+  var hist=s.history.slice(-90);
+  var min=Math.min.apply(null,hist), max=Math.max.apply(null,hist);
+  if(max-min<0.01){ max+=0.5; min-=0.5; }
+  var W=720,H=230,padL=8,padR=64,padT=14,padB=22;
+  function X(i){ return padL+(W-padL-padR)*(i/(hist.length-1)); }
+  function Y(v){ return padT+(H-padT-padB)*(1-(v-min)/(max-min)); }
+  var pts=hist.map(function(v,i){ return X(i).toFixed(1)+","+Y(v).toFixed(1); }).join(" ");
+  var area="M"+X(0).toFixed(1)+","+Y(hist[0]).toFixed(1)+
+    hist.map(function(v,i){ return "L"+X(i).toFixed(1)+","+Y(v).toFixed(1); }).join("")+
+    "L"+X(hist.length-1).toFixed(1)+","+(H-padB)+"L"+X(0).toFixed(1)+","+(H-padB)+"Z";
+  var up=s.dayChange>=0;
+  var col=up?"var(--up)":"var(--down)";
+  var grid=[max,(max+min)/2,min].map(function(v){
+    return '<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="rgba(159,176,195,.18)" stroke-width="1" stroke-dasharray="4 5"/>'+
+      '<text x="'+(W-padR+8)+'" y="'+(Y(v)+4)+'" font-size="12" fill="var(--muted)">$'+v.toFixed(0)+"</text>";
+  }).join("");
+  var gid="cg-"+s.id;
+  return '<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Price chart for '+esc(s.name)+' over the last '+hist.length+' days, currently '+money(s.price)+'">'+
+    '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity="0.38"/><stop offset="1" stop-color="'+col+'" stop-opacity="0.02"/></linearGradient></defs>'+
+    grid+
+    '<path d="'+area+'" fill="url(#'+gid+')"/>'+
+    '<polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round"/>'+
+    '<circle cx="'+X(hist.length-1)+'" cy="'+Y(hist[hist.length-1])+'" r="4.5" fill="'+col+'"/>'+
+    '<text x="'+padL+'" y="'+(H-4)+'" font-size="12" fill="var(--muted)">'+hist.length+' days ago</text>'+
+    '<text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="12" fill="var(--muted)" text-anchor="end">today</text></svg>';
+}
+function renderMarket(){
+  var s=stockById(S.selected);
+  var p=pUp(s);
+  var drivers=contributions(s).slice().sort(function(a,b){ return Math.abs(b.pp)-Math.abs(a.pp); }).slice(0,4);
+  $("chartArea").innerHTML=
+    '<div class="chart-head"><div><span class="name">'+esc(s.name)+" ("+s.ticker+")</span>"+
+    ' <span class="sector" style="color:var(--muted);font-size:.85rem">'+esc(s.sector)+"</span></div>"+
+    '<div><span class="price">'+money(s.price)+'</span> <span style="color:var(--muted);font-weight:700;font-size:.82rem">mid</span> '+
+    '<span class="'+(s.dayChange>0?"up":s.dayChange<0?"down":"flat")+'" style="font-weight:800">'+pct(s.dayChange)+" today</span></div></div>"+
+    '<div class="chart-box">'+chartSVG(s)+"</div>"+
+    '<div class="bidask" style="margin-top:9px;max-width:520px">'+
+      '<div class="bid"><div class="k">Bid · sell</div><div class="v">'+money(bidPrice(s))+'</div></div>'+
+      '<div><div class="k">Mid</div><div class="v">'+money(s.price)+'</div></div>'+
+      '<div class="ask"><div class="k">Ask · buy</div><div class="v">'+money(askPrice(s))+'</div></div></div>'+
+    '<div class="pup" style="margin-top:7px">Spread <b style="color:var(--gold)">'+spreadPct(s).toFixed(2)+'%</b> · commission 0.10% (min $0.50) · chance of rising tomorrow: <b style="color:var(--ink)">'+Math.round(p*100)+'%</b> · typical daily move ±'+s.vol.toFixed(1)+'%</div>'+
+    '<div class="pup-bar" aria-hidden="true"><i style="width:'+Math.round(p*100)+'%"></i></div>'+
+    '<div class="drivers">'+drivers.map(function(d){
+      return '<span class="driver '+(d.pp>=0?"pos":"neg")+'">'+esc(d.label)+" "+(d.pp>=0?"+":"")+d.pp.toFixed(1)+" pts</span>";
+    }).join("")+"</div>";
+
+  var qtys=[1,10,50,"max"];
+  $("qtySeg").innerHTML=qtys.map(function(q){
+    return '<button type="button" data-action="qty" data-q="'+q+'" data-focus="qty-'+q+'" aria-pressed="'+(S.qtyMode===q)+'">'+(q==="max"?"Max":q===1?"1 unit":q+" units")+"</button>";
+  }).join("");
+
+  $("stockList").innerHTML=S.stocks.map(function(st){
+    var pp=pUp(st), chgCls=st.dayChange>0?"up":st.dayChange<0?"down":"flat";
+    var hold = st.shares>0
+      ? "<b>"+st.shares+" units</b> · "+money(st.shares*bidPrice(st))+" at bid<br>avg cost "+money(st.avgCost)+' · <span class=\"'+(bidPrice(st)>=st.avgCost?"up":"down")+'\">'+pct((bidPrice(st)/st.avgCost-1)*100)+" unrealised</span>"
+      : "No holding";
+    return '<div class="stock'+(st.id===S.selected?" selected":"")+'">'+
+      '<button type="button" class="pick" data-action="select" data-id="'+st.id+'" data-focus="pick-'+st.id+'" aria-label="Inspect '+esc(st.name)+'">'+
+        '<span class="sector-ico">'+sectorIcon(st.sector)+'</span><span class="pick-txt"><span class="ticker">'+st.ticker+'</span> <span class="co">'+esc(st.name)+'</span><br><span class="sector">'+esc(st.sector)+"</span></span></button>"+
+      '<div class="pxwrap"><div class="px">'+money(st.price)+'</div><div class="chg '+chgCls+'">'+pct(st.dayChange)+' today</div>'+sparkSVG(st)+"</div>"+
+      '<div class="bidask"><div class="bid"><div class="k">Bid</div><div class="v">'+money(bidPrice(st))+'</div></div>'+
+      '<div><div class="k">Spread</div><div class="v" style="color:var(--gold)">'+spreadPct(st).toFixed(2)+'%</div></div>'+
+      '<div class="ask"><div class="k">Ask</div><div class="v">'+money(askPrice(st))+'</div></div></div>'+
+      '<div class="pupwrap"><div class="pup">'+Math.round(pp*100)+'% chance to rise</div>'+
+        '<div class="pup-bar" aria-hidden="true"><i style="width:'+Math.round(pp*100)+'%"></i></div></div>'+
+      '<div class="hold">'+hold+"</div>"+
+      '<div class="trade-btns">'+
+        '<button type="button" class="buy" data-action="buy" data-id="'+st.id+'" data-focus="buy-'+st.id+'">Buy @ ask</button>'+
+        '<button type="button" class="sell" data-action="sell" data-id="'+st.id+'" data-focus="sell-'+st.id+'" '+(st.shares===0?"disabled":"")+">Sell @ bid</button>"+
+        (st.shares>0?'<button type="button" class="sellall" data-action="sellall" data-id="'+st.id+'" data-focus="sellall-'+st.id+'">Sell all</button>':"")+
+      "</div></div>";
+  }).join("");
+}
+function factorGauge(value,min,max,neutralLo,neutralHi,amberLo,amberHi){
+  var pos=clamp((value-min)/(max-min)*100,0,100);
+  var mid=clamp((0-min)/(max-min)*100,0,100);
+  var left=Math.min(pos,mid), width=Math.abs(pos-mid);
+  var bg="var(--panel3)";
+  if(neutralLo!=null){
+    function pc(v){ return clamp((v-min)/(max-min)*100,0,100).toFixed(1)+"%"; }
+    bg="linear-gradient(90deg, rgba(255,111,97,.4) 0 "+pc(amberLo)+
+       ", rgba(232,182,76,.35) "+pc(amberLo)+" "+pc(neutralLo)+
+       ", rgba(46,230,168,.28) "+pc(neutralLo)+" "+pc(neutralHi)+
+       ", rgba(232,182,76,.35) "+pc(neutralHi)+" "+pc(amberHi)+
+       ", rgba(255,111,97,.45) "+pc(amberHi)+" 100%)";
+  }
+  return '<div class="gauge" aria-hidden="true" style="background:'+bg+'"><span class="mid" style="left:'+mid+'%"></span>'+
+    '<i style="left:'+left+'%;width:'+Math.max(width,1.5)+'%"></i></div>';
+}
+function pressureBar(units,max,label){
+  var lvl=units<0.15?"none":units<1.2?"mild":units<3.5?"strong":"extreme";
+  return '<div class="pressure"><span class="pressure-lbl">'+label+'</span>'+
+    '<span class="pressure-track"><i class="lvl-'+lvl+'" style="width:'+clamp(units/max*100,0,100).toFixed(0)+'%"></i></span>'+
+    '<span class="pressure-val">'+units.toFixed(1)+'u · '+lvl+'</span></div>';
+}
+function wordFor(v,neg,neu,pos){ return v<-0.25?neg:v>0.25?pos:neu; }
+function renderMacro(){
+  var pr=S.pressure||{};
+  var odds=cbOdds();
+  var stanceWord=S.rate>5?"tight — above the 5% threshold, pressure grows squared":
+                 S.rate<3?"easy — below the 3% threshold, boost grows squared":
+                 "neutral zone (3–5%) — exerting almost no pressure";
+  var rows=[
+    {name:"Interest rate", val:S.rate.toFixed(2)+"%", gauge:factorGauge(S.rate-4,-3.5,5,-1,1,-2,2.5),
+     desc:"Set by the Federal Reserve (meetings compressed to every 30 days in-game). Rises hurt TECH, CLEN and the Consumer ETF, help FIN (Financials), and make new bonds pay more.",
+     link:"<b>Stance: "+stanceWord+".</b> Above 5%: 6% = 1u of pressure, 7% = 4u, 8% = 9u (capped) — pushing growth, inflation & sentiment down, building daily. Below 3% the same squared boost runs in reverse.",
+     pressure:pressureBar(Math.max(pr.tight||0,pr.easy||0),9,(pr.tight||0)>=(pr.easy||0)?"Tightening pressure":"Cheap-money pressure")},
+    {name:"Inflation", val:S.inflation.toFixed(1)+"%", gauge:factorGauge(S.inflation-2.5,-2.5,4,-2.5,0.7,-2.5,1.7),
+     desc:"Above the 2.5% comfort zone it squeezes shoppers and margins — and invites rate rises.",
+     link:"Pushed up convexly by <b>overheating growth + hot energy + cheap money</b>, cooled by <b>tight money + recession</b>. Hike odds grow with the square of inflation above 3% — next meeting: <b>~"+Math.round(odds.hike*100)+"% hike / ~"+Math.round(odds.cut*100)+"% cut</b>.",
+     pressure:pressureBar(pr.hotInfl||0,6,"Inflation pressure (above 3.2%)")},
+    {name:"Economic growth", val:wordFor(S.growth,"Contracting","Steady","Booming"), gauge:factorGauge(S.growth,-1,1,0,0.35,-0.3,0.65),
+     desc:"Strong growth lifts INDU, CONS and FIN most; HLTH (Healthcare) barely notices.",
+     link:"Neutral zone 0 to +0.35. Above it, <b>overheating</b> feeds inflation & sentiment convexly; below 0, <b>recession</b> hits sentiment and cools inflation disproportionately. Dragged by tight money & hot energy.",
+     pressure:pressureBar(Math.max(pr.overheat||0,pr.recession||0),6,(pr.overheat||0)>=(pr.recession||0)?"Overheating pressure":"Recession pressure")},
+    {name:"Market sentiment", val:wordFor(S.sentiment,"Fearful","Calm","Euphoric"), gauge:factorGauge(S.sentiment,-1,1,-0.35,0.35,-0.65,0.65),
+     desc:"The market's mood — the fastest-moving force, and the one news hits first.",
+     link:"Dragged squared by <b>rates above 5%</b> (5% = nothing, 6% = 1u, 7% = 4u), by <b>recession</b> and <b>hot inflation</b>; lifted by cheap money & overheating. Headline shocks fade back toward this.",
+     pressure:pressureBar((pr.tight||0)*0.5+(pr.recession||0)+(pr.hotInfl||0)*0.5,6,"Sentiment drag")},
+    {name:"Energy prices", val:wordFor(S.energy,"Cheap","Normal","Expensive"), gauge:factorGauge(S.energy,-1,1,-0.3,0.3,-0.65,0.65),
+     desc:"Expensive energy is great for CLEN (Clean Energy), painful for INDU (Industrials) and shoppers.",
+     link:"Neutral zone −0.3 to +0.3. Beyond it, effects square: energy at +0.65 = 1u, +1.0 = 4u of <b>inflation ↑ / growth ↓</b> pressure — the stagflation squeeze that can force the Federal Reserve's hand.",
+     pressure:pressureBar(Math.max(pr.hotEnergy||0,pr.cheapEnergy||0),6,(pr.hotEnergy||0)>=(pr.cheapEnergy||0)?"Hot-energy pressure":"Cheap-energy relief")}
+  ];
+  $("macroArea").innerHTML=rows.map(function(r){
+    return '<div class="factor"><div class="row"><span class="fname">'+r.name+'</span><span class="fval">'+r.val+"</span></div>"+
+      r.gauge+'<div class="fdesc">'+r.desc+'</div><div class="flink">'+r.link+'</div>'+(r.pressure||"")+"</div>";
+  }).join("");
+  $("newsList").innerHTML=S.news.map(function(n){
+    return "<li><div class=\"when\">"+dateLabel(n.day)+'</div><div class="head">'+esc(n.head)+'</div><div class="body">'+esc(n.body)+"</div></li>";
+  }).join("");
+}
+function billStage(){
+  var total=S.bill.voteDay-S.bill.introducedDay;
+  var done=S.day-S.bill.introducedDay;
+  var frac=total>0?done/total:1;
+  return frac<0.3?0:frac<0.6?1:frac<0.85?2:3;
+}
+function renderParliament(){
+  var lr=S.lastResult;
+  $("lastResult").innerHTML = lr ?
+    '<div class="last-result">Last vote: <b>'+(lr.passed?"PASSED":"FAILED")+"</b> — "+esc(lr.title)+
+    " ("+lr.support+"–"+lr.against+")"+
+    (lr.mySide? (lr.backedWon?". You backed the winning side and gained 2 influence.":". You backed the losing side.") : ". You stayed neutral.")+
+    "</div>" : "";
+
+  var def=S.bill.def, t=tally(), daysLeft=S.bill.voteDay-S.day, stage=billStage();
+  var stageNames=["Committee","Debate","Amendments","Final vote"];
+  var exposure=0;
+  S.stocks.forEach(function(s){ if(def.sectors.indexOf(s.sector)>=0) exposure+=s.shares*bidPrice(s); });
+  var exposureLine = def.sectors.length===0
+    ? (S.bonds.length? "Your exposure: "+money(S.bonds.reduce(function(a,b){return a+b.principal;},0))+" in bonds stands to gain if this passes."
+                     : "Your exposure: you hold no bonds, so this bill barely touches you — unless you buy some first.")
+    : exposure>0 ? "Your exposure: you hold "+money(exposure)+" (at bid) in the affected sector"+(def.sectors.length>1?"s":"")+" ("+def.sectors.join(", ")+")."
+                 : "Your exposure: you hold nothing in "+def.sectors.join(", ")+" — buy in first if you plan to push this through.";
+
+  $("billArea").innerHTML=
+    '<div class="bill-title">'+esc(def.title)+"</div>"+
+    '<div class="bill-meta">'+esc(def.sponsor)+" · introduced "+dateLabel(S.bill.introducedDay)+
+      " · <b>vote "+dateLabel(S.bill.voteDay)+"</b> ("+daysLeft+" day"+(daysLeft===1?"":"s")+" left)</div>"+
+    '<p class="bill-sum">'+esc(def.summary)+"</p>"+
+    '<div class="effects">'+
+      '<div class="effect pass"><div class="k">If it passes (11+ seats)</div><p>'+esc(def.passText)+"</p></div>"+
+      '<div class="effect fail"><div class="k">If it fails</div><p>'+esc(def.failText)+"</p></div>"+
+    "</div>"+
+    '<div class="exposure">'+esc(exposureLine)+"</div>"+
+    '<div class="stages">'+stageNames.map(function(n,i){
+      return '<div class="stage '+(i<stage?"done":i===stage?"now":"")+'">'+n+"</div>";
+    }).join("")+"</div>";
+
+  /* hemicycle seats: 20 in two arcs of 10 */
+  var seats="";
+  for(var i=0;i<20;i++){
+    var row=i<10?0:1, k=i%10;
+    var angle=Math.PI-(k/9)*Math.PI;
+    var rx=row===0?45:33, ry=row===0?80:56;
+    var x=50+rx*Math.cos(angle), y=94-ry*Math.sin(angle);
+    var isFor=i<t.support;
+    var flipped = isFor ? (i>=t.support-S.bill.flippedFor && S.bill.flippedFor>0)
+                        : (i<t.support+S.bill.flippedAgainst && S.bill.flippedAgainst>0);
+    seats+='<div class="seat '+(isFor?"for":"against")+(flipped?" flipped":"")+'" style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%" title="Seat '+(i+1)+": "+(isFor?"for":"against")+(flipped?" (flipped by you)":"")+'">'+(isFor?"✓":"✕")+"</div>";
+  }
+  $("seatsArea").innerHTML=
+    '<div class="hemicycle" role="img" aria-label="Congress seats: '+t.support+' for the bill, '+t.against+' against, 11 needed to pass">'+seats+"</div>"+
+    '<div class="tally"><span class="for">For · '+t.support+'</span><span class="against">'+t.against+" · Against</span></div>"+
+    '<div class="tally-bar" aria-hidden="true"><div class="f" style="width:'+(t.support*5)+'%"></div><div class="a" style="width:'+(t.against*5)+'%"></div></div>'+
+    '<div class="legend">'+(t.support>=11?"The bill would <b>pass</b> if voted on today (11 of 20).":"The bill would <b>fail</b> if voted on today — it needs 11 of 20 seats; 10–10 fails.")+
+      '<br><span class="ring"></span>gold-ringed seats were flipped by you.</div>';
+
+  /* lobby controls */
+  var dir=S.lobbyDir;
+  var maxF=maxFlippable(dir);
+  if(S.lobbySeats>maxF) S.lobbySeats=Math.max(1,maxF);
+  var n=S.lobbySeats, cost=flipCost(dir,n);
+  var already = dir==="for"?S.bill.flippedFor:S.bill.flippedAgainst;
+  var previewSupport = dir==="for"? t.support+n : t.support-n;
+  var locked = S.bill.mySide && S.bill.mySide!==dir;
+  var canAfford = cost<=S.influence;
+  $("lobbyArea").innerHTML=
+    '<div class="lobby"><h3>Lobby this bill</h3>'+
+    '<p class="formula">Flipping seats costs influence on a square curve: <b>1 seat = 1 ◆, 2 = 4 ◆, 3 = 9 ◆, 4 = 16 ◆</b> in total.'+
+    (already>0?" You have already flipped "+already+" seat"+(already>1?"s":"")+" this way, so extra seats cost the difference.":"")+
+    " You hold <b>"+S.influence+" ◆</b>.</p>"+
+    '<div class="dir-row">'+
+      '<button type="button" class="dir for" data-action="dir" data-dir="for" data-focus="dir-for" aria-pressed="'+(dir==="for")+'" '+(S.bill.mySide==="against"?"disabled":"")+'>Push it through<small>Lobby seats to vote FOR</small></button>'+
+      '<button type="button" class="dir against" data-action="dir" data-dir="against" data-focus="dir-against" aria-pressed="'+(dir==="against")+'" '+(S.bill.mySide==="for"?"disabled":"")+'>Block it<small>Lobby seats to vote AGAINST</small></button>'+
+    "</div>"+
+    (S.bill.mySide?'<p class="preview">You have taken the <b>'+(S.bill.mySide==="for"?"FOR":"AGAINST")+"</b> side on this bill — that side is locked in, but you can flip more seats.</p>":"")+
+    '<div class="stepper">'+
+      '<button type="button" data-action="seats-" data-focus="seats-minus" aria-label="Flip one fewer seat" '+(n<=1?"disabled":"")+">−</button>"+
+      '<span class="n" aria-label="Seats to flip">'+n+"</span>"+
+      '<button type="button" data-action="seats+" data-focus="seats-plus" aria-label="Flip one more seat" '+(n>=maxF?"disabled":"")+">+</button>"+
+      '<span>seat'+(n>1?"s":"")+' for <span class="cost">'+cost+" ◆ influence</span></span>"+
+    "</div>"+
+    '<p class="preview">'+(maxF===0?"There are no seats left to flip that way.":
+      "That would make the count <b>"+previewSupport+" for, "+(20-previewSupport)+" against</b> — the bill would <b>"+(previewSupport>=11?"pass":"fail")+"</b> on today's numbers. Debate can still shift a seat before "+dateLabel(S.bill.voteDay)+".")+"</p>"+
+    '<button type="button" class="confirm" data-action="lobby" data-focus="lobby-confirm" '+
+      ((locked||maxF===0||!canAfford)?"disabled":"")+">"+
+      (canAfford? "Spend "+cost+" ◆ to flip "+n+" seat"+(n>1?"s":"")
+                : "Need "+cost+" ◆ — you hold "+S.influence+" (buy influence in the Treasury)")+
+    "</button></div>";
+
+  $("pastBills").innerHTML=S.pastBills.map(function(b){
+    return "<li><span>"+esc(b.title)+"</span><span class=\"res "+(b.passed?"up":"down")+'">'+
+      (b.passed?"Passed":"Failed")+" "+b.support+"–"+b.against+"</span></li>";
+  }).join("");
+}
+
+/* ============================== portfolio ============================== */
+function renderPortfolio(){
+  var nw=netWorth(), etfV=etfValue(), bondV=bondsValue();
+  var dayChg=nw-S.prevNW, dayPct=S.prevNW?dayChg/S.prevNW*100:0;
+  var totRet=nw-10000, totPct=totRet/100;
+  var held=S.stocks.filter(function(s){return s.shares>0;});
+  var unreal=0; held.forEach(function(s){ unreal+=s.shares*bidPrice(s)-s.shares*s.avgCost; });
+  var costs=S.stats.commissions+S.stats.spreadCosts;
+  function cls(v){ return v>0?"up":v<0?"down":"flat"; }
+  function signed(v){ return (v>0?"+":v<0?"−":"")+money(Math.abs(v)); }
+
+  var summary='<div class="pf-summary">'+
+    '<div class="pf-stat gold"><div class="k">Net worth (at bid)</div><div class="v">'+money(nw)+'</div>'+
+      '<div class="s"><span class="'+cls(dayChg)+'">'+signed(dayChg)+' ('+pct(dayPct,2)+') today</span></div></div>'+
+    '<div class="pf-stat"><div class="k">Total return vs $10,000</div><div class="v '+cls(totRet)+'">'+signed(totRet)+'</div>'+
+      '<div class="s">'+pct(totPct,2)+' since day 1 · peak '+money(S.peakNW)+'</div></div>'+
+    '<div class="pf-stat"><div class="k">Cash</div><div class="v">'+money(S.cash)+'</div>'+
+      '<div class="s">'+(nw>0?(S.cash/nw*100).toFixed(1):"0")+'% of net worth</div></div>'+
+    '<div class="pf-stat"><div class="k">Invested (ETFs at bid + bonds)</div><div class="v">'+money(etfV+bondV)+'</div>'+
+      '<div class="s">ETFs '+money(etfV)+' · bonds '+money(bondV)+'</div></div>'+
+    '<div class="pf-stat"><div class="k">Unrealised P&amp;L (ETFs)</div><div class="v '+cls(unreal)+'">'+signed(unreal)+'</div>'+
+      '<div class="s">realised '+signed(S.stats.realised)+' · '+S.stats.trades+' trades</div></div>'+
+    '<div class="pf-stat"><div class="k">Trading costs paid</div><div class="v" style="color:var(--down)">'+money(costs)+'</div>'+
+      '<div class="s">commission '+money(S.stats.commissions)+' + spread '+money(S.stats.spreadCosts)+'</div></div>'+
+  '</div>';
+
+  /* allocation donut */
+  var slices=[{label:"Cash",v:Math.max(0,S.cash),color:"#e8b64c"}];
+  held.forEach(function(s){ slices.push({label:s.ticker,v:s.shares*bidPrice(s),color:s.color}); });
+  if(bondV>0) slices.push({label:"Bonds",v:bondV,color:"#3d7bd6"});
+  var total=slices.reduce(function(a,x){return a+x.v;},0)||1;
+  var R=62,C=2*Math.PI*R,off=0;
+  var arcs=slices.filter(function(x){return x.v>0;}).map(function(x){
+    var frac=x.v/total, dash=frac*C;
+    var el='<circle cx="80" cy="80" r="'+R+'" fill="none" stroke="'+x.color+'" stroke-width="26" '+
+      'stroke-dasharray="'+Math.max(0,dash-2).toFixed(1)+' '+(C-dash+2).toFixed(1)+'" stroke-dashoffset="'+(-off).toFixed(1)+'" transform="rotate(-90 80 80)"/>';
+    off+=dash; return el;
+  }).join("");
+  var donut='<div class="panel"><h3 style="font-size:1.12rem;font-weight:800;margin-bottom:9px">Allocation</h3>'+
+    '<div class="alloc-wrap"><svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="Portfolio allocation donut chart">'+arcs+
+    '<text x="80" y="76" text-anchor="middle" font-size="13" font-weight="800" fill="var(--muted)">NET WORTH</text>'+
+    '<text x="80" y="97" text-anchor="middle" font-size="17" font-weight="700" fill="var(--gold)" font-family="IBM Plex Mono,monospace">'+money(nw)+'</text></svg>'+
+    '<div class="alloc-legend">'+slices.map(function(x){
+      return '<div><i style="background:'+x.color+'"></i>'+esc(x.label)+'<span>'+money(x.v)+' · '+(x.v/total*100).toFixed(1)+'%</span></div>';
+    }).join("")+'</div></div></div>';
+
+  /* net-worth history */
+  var hist=S.nwHistory.slice(-120);
+  var mn=Math.min.apply(null,hist.concat([10000])), mx=Math.max.apply(null,hist.concat([10000]));
+  if(mx-mn<100){ mx+=50; mn-=50; }
+  var W=640,H=170,pl=8,pr=70,pt2=12,pb=20;
+  function X(i){ return pl+(W-pl-pr)*(hist.length<2?0:i/(hist.length-1)); }
+  function Y(v){ return pt2+(H-pt2-pb)*(1-(v-mn)/(mx-mn)); }
+  var pts=hist.map(function(v,i){return X(i).toFixed(1)+","+Y(v).toFixed(1);}).join(" ");
+  var nwChart='<div class="panel nw-chart"><h3 style="font-size:1.12rem;font-weight:800">Net-worth history <span style="color:var(--muted);font-size:.8rem;font-family:Archivo,sans-serif">(at bid, dashed = $10,000 start)</span></h3>'+
+    '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Net worth history chart, currently '+money(nw)+'">'+
+    '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(10000)+'" y2="'+Y(10000)+'" stroke="rgba(232,182,76,.55)" stroke-dasharray="5 5"/>'+
+    '<text x="'+(W-pr+7)+'" y="'+(Y(10000)+4)+'" font-size="12" fill="var(--gold)">$10k</text>'+
+    '<text x="'+(W-pr+7)+'" y="'+(Y(hist[hist.length-1])+4)+'" font-size="12" font-weight="700" fill="var(--ink)">'+money(hist[hist.length-1])+'</text>'+
+    '<polyline points="'+pts+'" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linejoin="round"/>'+
+    '<circle cx="'+X(hist.length-1)+'" cy="'+Y(hist[hist.length-1])+'" r="4" fill="var(--gold)"/>'+
+    '<text x="'+pl+'" y="'+(H-4)+'" font-size="12" fill="var(--muted)">'+hist.length+' days</text>'+
+    '<text x="'+(W-pr)+'" y="'+(H-4)+'" font-size="12" fill="var(--muted)" text-anchor="end">today</text></svg></div>';
+
+  /* holdings */
+  var sortBtns=[["weight","Weight"],["pnl","P&L %"],["day","Day %"],["name","Name"]].map(function(o){
+    return '<button type="button" data-action="pfsort" data-sort="'+o[0]+'" data-focus="pfsort-'+o[0]+'" aria-pressed="'+(S.pfSort===o[0])+'">'+o[1]+'</button>';
+  }).join("");
+  var rows=held.slice();
+  rows.sort(function(a,b){
+    if(S.pfSort==="pnl") return (bidPrice(b)/b.avgCost)-(bidPrice(a)/a.avgCost);
+    if(S.pfSort==="day") return b.dayChange-a.dayChange;
+    if(S.pfSort==="name") return a.ticker<b.ticker?-1:1;
+    return b.shares*bidPrice(b)-a.shares*bidPrice(a);
+  });
+  var holdingsHtml;
+  if(!held.length){
+    holdingsHtml='<p class="empty">No ETF holdings yet — you are 100% cash. Head to the <b>ETF Exchange</b> (Market in the dock), pick an industry you believe in, and buy whole units at the ask. Your holdings, weights and P&amp;L will appear here for one-tap management.</p>'+
+      '<div class="holding-actions"><button type="button" class="buy" data-goto="market">Browse the 6 ETFs →</button></div>';
+  } else {
+    holdingsHtml='<div class="holdings">'+rows.map(function(s){
+      var bid=bidPrice(s), mv=s.shares*bid, pl=mv-s.shares*s.avgCost;
+      var plPct=s.avgCost?(bid/s.avgCost-1)*100:0;
+      var prevMid=s.dayChange>-100?s.price/(1+s.dayChange/100):s.price;
+      var dayPl=s.shares*(bid-prevMid*(1-spreadPct(s)/200));
+      return '<div class="holding"><div class="holding-head">'+
+        '<span class="sector-ico">'+sectorIcon(s.sector)+'</span>'+
+        '<span><span class="ticker">'+s.ticker+'</span> '+esc(s.name)+'<br><span style="color:var(--muted);font-size:.8rem">'+esc(s.sector)+' · spread '+spreadPct(s).toFixed(2)+'%</span></span>'+
+        '<span class="mv"><div class="v">'+money(mv)+'</div><div class="s">'+(nw>0?(mv/nw*100).toFixed(1):"0")+'% of net worth</div></span></div>'+
+        '<div class="holding-nums">'+
+          '<div><div class="k">Units</div><div class="v">'+s.shares+'</div></div>'+
+          '<div><div class="k">Avg cost (all-in)</div><div class="v">'+money(s.avgCost)+'</div></div>'+
+          '<div><div class="k">Bid / Ask</div><div class="v">'+money(bid)+' / '+money(askPrice(s))+'</div></div>'+
+          '<div><div class="k">Mid · day</div><div class="v">'+money(s.price)+' <span class="'+cls(s.dayChange)+'">'+pct(s.dayChange)+'</span></div></div>'+
+          '<div><div class="k">Unrealised P&amp;L</div><div class="v '+cls(pl)+'">'+signed(pl)+' ('+pct(plPct,2)+')</div></div>'+
+          '<div><div class="k">Day P&amp;L (approx)</div><div class="v '+cls(dayPl)+'">'+signed(dayPl)+'</div></div>'+
+          '<div><div class="k">Weight</div><div class="v">'+(nw>0?(mv/nw*100).toFixed(1):"0")+'%</div></div>'+
+          '<div><div class="k">Cost basis</div><div class="v">'+money(s.shares*s.avgCost)+'</div></div>'+
+        '</div>'+
+        '<div class="holding-actions">'+
+          '<button type="button" class="buy" data-action="buy" data-id="'+s.id+'" data-focus="pf-buy-'+s.id+'">Buy more @ ask</button>'+
+          '<button type="button" class="sell" data-action="sell" data-id="'+s.id+'" data-focus="pf-sell-'+s.id+'">Sell @ bid</button>'+
+          '<button type="button" class="sell" data-action="sellall" data-id="'+s.id+'" data-focus="pf-sellall-'+s.id+'">Sell all</button>'+
+        '</div></div>';
+    }).join("")+'</div>';
+  }
+  var holdings='<div class="panel"><div class="tradebar"><h3 style="font-size:1.12rem;font-weight:800">ETF holdings</h3>'+
+    '<div class="seg" role="group" aria-label="Sort holdings">'+sortBtns+'</div></div>'+holdingsHtml+'</div>';
+
+  /* bonds + influence */
+  var bondsHtml;
+  if(!S.bonds.length){
+    bondsHtml='<p class="empty">No bonds held. Treasury bonds pay a fixed yield (currently up to '+bondYield(180).toFixed(2)+'% a year) with no commission — the calm corner of the portfolio.</p>';
+  } else {
+    bondsHtml=S.bonds.slice().sort(function(a,b){return a.maturityDay-b.maturityDay;}).map(function(b){
+      var payout=b.principal+b.principal*b.yieldAnnual/100*(b.term/360);
+      return '<div class="pf-bond"><span><b>'+money(b.principal)+'</b> · '+b.term+'-day at '+b.yieldAnnual.toFixed(2)+'%<br>'+
+        '<span class="muted">accrued value '+money(bondValue(b))+' (+'+money(bondAccrued(b))+') · pays '+money(payout)+' on '+dateLabel(b.maturityDay)+' — '+(b.maturityDay-S.day)+' days left</span></span>'+
+        '<button type="button" data-action="sellbond" data-id="'+b.id+'" data-focus="pf-sellbond-'+b.id+'">Sell early −2%</button></div>';
+    }).join("");
+  }
+  var side='<div style="display:flex;flex-direction:column;gap:12px">'+donut+
+    '<div class="panel"><h3 style="font-size:1.12rem;font-weight:800;margin-bottom:9px">Bonds</h3>'+bondsHtml+
+      '<div class="holding-actions"><button type="button" class="buy" data-goto="treasury" style="background:linear-gradient(180deg,#4a90d9,#2f6fb8);color:#06182e">Buy bonds in Treasury →</button></div></div>'+
+    '<div class="panel"><h3 style="font-size:1.12rem;font-weight:800">Political influence ◆</h3>'+
+      '<p style="color:var(--muted);line-height:1.6;margin:7px 0 0">You hold <b style="color:var(--gold);font-size:1.15rem">'+S.influence+' ◆</b> · next point costs <b style="color:var(--ink)">'+money(influencePrice())+'</b> (no commission). '+
+      'Flipping 1/2/3/4 Congress seats costs 1/4/9/16 ◆. Current bill: <b style="color:var(--ink)">'+esc(S.bill.def.title)+'</b> at '+tally().support+'–'+tally().against+', vote in '+(S.bill.voteDay-S.day)+' days.</p>'+
+      '<div class="holding-actions"><button type="button" class="buy" data-goto="treasury">Buy influence →</button>'+
+      '<button type="button" class="sell" data-goto="parliament" style="border-color:var(--gold-deep);color:var(--gold);background:linear-gradient(180deg,#3a2d10,#241b08)">Open Congress →</button></div></div>'+
+    '<div class="panel"><h3 style="font-size:1.12rem;font-weight:800">Cost of trading</h3>'+
+      '<p style="color:var(--muted);line-height:1.65;margin:7px 0 0">Commissions paid <b style="color:var(--ink)">'+money(S.stats.commissions)+'</b> · spread costs <b style="color:var(--ink)">'+money(S.stats.spreadCosts)+'</b> · total drag <b style="color:var(--down)">'+money(costs)+'</b> over '+S.stats.trades+' trades. '+
+      'Every round trip must first earn back the spread plus 0.20% commission — trade on conviction, not boredom.</p></div>'+
+  '</div>';
+
+  $("portfolioArea").innerHTML=summary+
+    '<div class="pf-grid" style="margin-top:12px"><div style="display:flex;flex-direction:column;gap:12px">'+holdings+nwChart+'</div>'+side+'</div>';
+}
+
+function renderTreasury(){
+  var amounts=[500,1000,2500];
+  $("bondSeg").innerHTML=amounts.map(function(a){
+    return '<button type="button" data-action="bondamt" data-a="'+a+'" data-focus="bondamt-'+a+'" aria-pressed="'+(S.bondAmount===a)+'">'+money(a)+"</button>";
+  }).join("");
+  $("bondTerms").innerHTML=BOND_TERMS.map(function(t){
+    var y=bondYield(t.term);
+    var payout=S.bondAmount+S.bondAmount*y/100*(t.term/360);
+    return '<div class="bond-term"><div class="term">'+t.term+'-day bond</div>'+
+      '<div class="yield">'+y.toFixed(2)+'%</div>'+
+      '<div class="note">per year · '+money(S.bondAmount)+" returns "+money(payout)+" on "+dateLabel(S.day+t.term)+"</div>"+
+      '<button type="button" data-action="buybond" data-term="'+t.term+'" data-focus="buybond-'+t.term+'" '+(S.bondAmount>S.cash?"disabled":"")+">Buy "+money(S.bondAmount)+"</button></div>";
+  }).join("");
+
+  if(!S.bonds.length){
+    $("bondHoldings").innerHTML='<p class="empty">No bonds held. Bonds are the calm corner of your portfolio: a guaranteed payout, immune to sentiment — but the cash is locked away while ETFs (and Congress) move without it.</p>';
+  } else {
+    var sorted=S.bonds.slice().sort(function(a,b){ return a.maturityDay-b.maturityDay; });
+    $("bondHoldings").innerHTML='<ul class="bond-list">'+sorted.map(function(b){
+      var payout=b.principal+b.principal*b.yieldAnnual/100*(b.term/360);
+      return "<li><span><b>"+money(b.principal)+"</b> · "+b.term+"-day at "+b.yieldAnnual.toFixed(2)+"%<br>"+
+        '<span class="muted">pays '+money(payout)+" on "+dateLabel(b.maturityDay)+" ("+(b.maturityDay-S.day)+" days)</span></span>"+
+        '<button type="button" data-action="sellbond" data-id="'+b.id+'" data-focus="sellbond-'+b.id+'">Sell early −2%</button></li>';
+    }).join("")+"</ul>";
+  }
+
+  var price=influencePrice(), cost5=influenceCost(5);
+  $("influenceArea").innerHTML=
+    '<div class="influence-box"><div style="font-weight:900">Political influence ◆</div>'+
+    '<div class="price">'+money(price)+' <span style="font-size:1rem">per point</span></div>'+
+    "Influence is spent flipping congressional seats — remember the square curve: 1 seat costs 1 ◆, 2 cost 4 ◆, 3 cost 9 ◆, 4 cost 16 ◆. No commission on influence or bonds. "+
+    "The price rises about 10% with every point you buy (from $250), so early influence is cheap influence. Winning a vote you backed also earns +2 ◆.</p>"+
+    '<div class="influence-btns">'+
+      '<button type="button" data-action="buyinf" data-n="1" data-focus="buyinf-1" '+(price>S.cash?"disabled":"")+">Buy 1 ◆ · "+money(price)+"</button>"+
+      '<button type="button" data-action="buyinf" data-n="5" data-focus="buyinf-5" '+(cost5>S.cash?"disabled":"")+">Buy 5 ◆ · "+money(cost5)+"</button>"+
+    "</div></div>";
+}
+function render(){
+  var active=document.activeElement;
+  var focusKey=active && active.dataset ? active.dataset.focus : null;
+  renderStats(); renderObjectives(); renderMarket(); renderPortfolio(); renderMacro(); renderParliament(); renderTreasury(); renderSpeed(); renderCity(); renderTicker(); renderHint(); renderTradeTicket();
+  if(focusKey){
+    var el=document.querySelector('[data-focus="'+focusKey+'"]');
+    if(el && document.activeElement!==el) el.focus({preventScroll:true});
+  }
+}
+
+/* ============================== country dossier ============================== */
+/* Tile map: [state, column, row, 2024 winner] — R = Republican, D = Democratic.
+   Statewide winner per FEC official 2024 results; swing = the seven 2024 swing states. */
+var US_TILES=[
+ ["WA",1,0,"D"],["ID",2,0,"R"],["MT",3,0,"R"],["ND",4,0,"R"],["MN",5,0,"D"],["WI",6,0,"R",1],["MI",7,0,"R",1],["NY",9,0,"D"],["VT",10,0,"D"],["ME",11,0,"D"],
+ ["OR",1,1,"D"],["NV",2,1,"R",1],["WY",3,1,"R"],["SD",4,1,"R"],["IA",5,1,"R"],["IL",6,1,"D"],["IN",7,1,"R"],["OH",8,1,"R"],["PA",9,1,"R",1],["NH",10,1,"D"],["MA",11,1,"D"],
+ ["CA",1,2,"D"],["UT",2,2,"R"],["CO",3,2,"D"],["NE",4,2,"R"],["MO",5,2,"R"],["KY",6,2,"R"],["WV",7,2,"R"],["VA",8,2,"D"],["NJ",9,2,"D"],["CT",10,2,"D"],["RI",11,2,"D"],
+ ["AZ",2,3,"R",1],["NM",3,3,"D"],["KS",4,3,"R"],["AR",5,3,"R"],["TN",6,3,"R"],["NC",8,3,"R",1],["MD",9,3,"D"],["DE",10,3,"D"],
+ ["OK",4,4,"R"],["LA",5,4,"R"],["MS",6,4,"R"],["AL",7,4,"R"],["SC",8,4,"R"],["DC",9,4,"D"],
+ ["TX",4,5,"R"],["GA",8,5,"R",1],
+ ["FL",8,6,"R"],
+ ["AK",0,6,"R"],["HI",1,7,"D"]
+];
+function renderCountry(){
+  $("usMap").innerHTML=US_TILES.map(function(t){
+    var party=t[3]==="R"?"Republican":"Democratic";
+    return '<div class="us-tile '+(t[3]==="R"?"red":"blue")+(t[4]?" swing":"")+
+      '" style="grid-column:'+(t[1]+1)+';grid-row:'+(t[2]+1)+'" title="'+t[0]+" — "+party+(t[4]?" (2024 swing state)":"")+'">'+t[0]+"</div>";
+  }).join("");
+  document.querySelectorAll("[data-sector-icon]").forEach(function(el){
+    el.innerHTML=sectorIcon(el.dataset.sectorIcon);
+  });
+}
+document.querySelectorAll("[data-ctab]").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll("[data-ctab]").forEach(function(x){
+      x.setAttribute("aria-pressed", x===b ? "true":"false");
+      $("ctab-"+x.dataset.ctab).hidden = x!==b;
+    });
+    $("screen-country").scrollTop=0;
+  });
+});
+
+/* ============================== wiring ============================== */
+document.addEventListener("click",function(ev){
+  var go=ev.target.closest("[data-goto]");
+  if(go && !go.disabled) showScreen(go.dataset.goto);
+  var btn=ev.target.closest("[data-action]");
+  if(!btn || btn.disabled) return;
+  var a=btn.dataset.action;
+  if(a==="select"){ S.selected=btn.dataset.id; render(); }
+  else if(a==="hub"){ S.selected=btn.dataset.id; render(); showScreen("market"); }
+  else if(a==="qty"){ S.qtyMode = btn.dataset.q==="max" ? "max" : parseInt(btn.dataset.q,10); render(); }
+  else if(a==="buy") openTrade(btn.dataset.id,"buy",false);
+  else if(a==="sell") openTrade(btn.dataset.id,"sell",false);
+  else if(a==="sellall") openTrade(btn.dataset.id,"sell",true);
+  else if(a==="tconfirm") confirmTrade();
+  else if(a==="tcancel") closeTrade();
+  else if(a==="tqty+"&&S.pendingTrade){ S.pendingTrade.qty++; render(); }
+  else if(a==="tqty-"&&S.pendingTrade){ S.pendingTrade.qty=Math.max(1,S.pendingTrade.qty-1); render(); }
+  else if(a==="tqty"&&S.pendingTrade){
+    var ps=stockById(S.pendingTrade.id);
+    S.pendingTrade.qty = btn.dataset.q==="max"
+      ? Math.max(1, S.pendingTrade.side==="buy"?maxBuyQty(ps):ps.shares)
+      : parseInt(btn.dataset.q,10);
+    render();
+  }
+  else if(a==="pfsort"){ S.pfSort=btn.dataset.sort; render(); }
+  else if(a==="bondamt"){ S.bondAmount=parseInt(btn.dataset.a,10); render(); }
+  else if(a==="buybond") buyBond(parseInt(btn.dataset.term,10));
+  else if(a==="sellbond") sellBond(parseInt(btn.dataset.id,10));
+  else if(a==="buyinf") buyInfluence(parseInt(btn.dataset.n,10));
+  else if(a==="dir"){ S.lobbyDir=btn.dataset.dir; S.lobbySeats=1; render(); }
+  else if(a==="seats+"){ S.lobbySeats=Math.min(S.lobbySeats+1,Math.max(1,maxFlippable(S.lobbyDir))); render(); }
+  else if(a==="seats-"){ S.lobbySeats=Math.max(1,S.lobbySeats-1); render(); }
+  else if(a==="lobby") confirmLobby();
+});
+$("btnPause").addEventListener("click",function(){ setSpeed(0); });
+$("btnPlay1").addEventListener("click",function(){ setSpeed(1); });
+$("btnPlay3").addEventListener("click",function(){ setSpeed(3); });
+$("btnPlay8").addEventListener("click",function(){ setSpeed(8); });
+$("btnStep").addEventListener("click",function(){ if(S.speed!==0) setSpeed(0); advanceDay(); });
+$("resetBtn").addEventListener("click",function(){
+  if(!S.resetArmed){
+    S.resetArmed=true;
+    $("resetBtn").textContent="Really start over? Tap again to confirm";
+    setTimeout(function(){ S.resetArmed=false; $("resetBtn").textContent="Start a new game"; },4000);
+    return;
+  }
+  if(S.timer) clearInterval(S.timer);
+  newGame();
+  $("resetBtn").textContent="Start a new game";
+  render();
+  toast("New game: $10,000 cash, 5 influence, six ETFs and a fresh 20-seat Congress.");
+  closeHelp(); showScreen("city");
+});
+document.addEventListener("keydown",function(ev){
+  if(ev.key==="Escape"){ if(S.pendingTrade){ closeTrade(); } else if(!$("helpOverlay").hidden){ closeHelp(); } else if(currentScreen!=="city"){ showScreen("city"); } return; }
+  var screens=["city","market","portfolio","parliament","treasury","news","country"];
+  if(/^[1-7]$/.test(ev.key) && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){ showScreen(screens[parseInt(ev.key,10)-1]); return; }
+  if(ev.code==="Space" && !/BUTTON|INPUT|TEXTAREA|SELECT|SUMMARY/.test(document.activeElement.tagName)){
+    ev.preventDefault();
+    setSpeed(S.speed===0?1:0);
+  }
+});
+
+document.querySelectorAll("[data-goto]").forEach(function(b){
+  b.addEventListener("click",function(){ showScreen(b.dataset.goto); });
+});
+$("helpBtn").addEventListener("click",openHelp);
+$("dockHelp").addEventListener("click",openHelp);
+$("helpClose").addEventListener("click",closeHelp);
+$("helpOverlay").addEventListener("click",function(ev){ if(ev.target===this) closeHelp(); });
+$("tradeOverlay").addEventListener("click",function(ev){ if(ev.target===this) closeTrade(); });
+showScreen("city");
+renderCountry();
+
+newGame();
+render();
+
+</script>
+</body>
+</html>
